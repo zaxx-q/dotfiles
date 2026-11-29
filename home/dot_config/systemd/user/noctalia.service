@@ -15,7 +15,6 @@ After=wayland-session-waitenv.service
 Type=notify
 ExecStart=/usr/bin/noctalia
 Restart=on-failure
-Slice=background-graphical.slice
 
 [Install]
 WantedBy=wayland-session@niri.desktop.target
