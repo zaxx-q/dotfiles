@@ -182,7 +182,7 @@ sys:add() {
   # Scopes: all (the default), gui, fedora, arch, debian, fedora-gui, arch-gui,
   # debian-gui. Files that aren't world readable are refused unless you pass
   # --force, they may hold secrets and the repo is public.
-  local repo scope="all" force=0 path mode dest
+  local repo scope="all" explicit_scope=0 force=0 path mode dest
   local -a paths=()
   repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -190,6 +190,7 @@ sys:add() {
     case "${1}" in
     --scope)
       scope="${2:-}"
+      explicit_scope=1
       shift 2 || shift
       ;;
     --force)
@@ -233,7 +234,27 @@ sys:add() {
       return 1
     fi
 
-    dest="${repo}/home/.system/files/${scope}${path}"
+    dest=""
+    if [ -f "${repo}/home/.system${path}" ]; then
+      if [ "${explicit_scope}" == "1" ]; then
+        echo "${path}: already managed directly as home/.system${path} (special template rule), refusing --scope" >&2
+        return 1
+      fi
+      dest="${repo}/home/.system${path}"
+    elif [ "${explicit_scope}" == "0" ]; then
+      local -a matches=()
+      for s in "${repo}"/home/.system/files/*"${path}"; do
+        [ -f "${s}" ] && matches+=("${s}")
+      done
+      if ((${#matches[@]} == 1)); then
+        dest="${matches[0]}"
+      elif ((${#matches[@]} > 1)); then
+        echo "${path}: exists in multiple scopes (${matches[*]}), specify --scope" >&2
+        return 1
+      fi
+    fi
+
+    [ -n "${dest}" ] || dest="${repo}/home/.system/files/${scope}${path}"
 
     mkdir -p -- "$(dirname -- "${dest}")"
     _sys_read "${path}" >"${dest}.new"
