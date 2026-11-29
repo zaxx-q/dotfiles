@@ -84,6 +84,7 @@
 .config/obs-studio/.sentinel
 .config/obs-studio/updates
 .config/obs-studio/**/*.bak
+.config/obs-studio/themes/matugen.obt
 
 # OBS Studio: compiled binary plugins (shared libraries)
 .config/obs-studio/plugins
