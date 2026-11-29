@@ -20,6 +20,7 @@
 .config/mpd
 .config/mpv
 .config/niri
+.config/obs-studio
 .config/rmpc
 .config/satty
 .config/swayidle
@@ -72,3 +73,23 @@
 .config/zsh/.aliases.local
 .config/yazi/flavors
 .config/Thunar/renamerrc
+
+# OBS Studio: logs, profiler data, and crash dumps
+.config/obs-studio/logs
+.config/obs-studio/profiler_data
+.config/obs-studio/crashes
+.config/obs-studio/**/*.dmp
+
+# OBS Studio: runtime state, auto-updates, and scene backups
+.config/obs-studio/.sentinel
+.config/obs-studio/updates
+.config/obs-studio/**/*.bak
+
+# OBS Studio: compiled binary plugins (shared libraries)
+.config/obs-studio/plugins
+
+# OBS Studio: stream secrets and dynamic service/browser caches
+.config/obs-studio/basic/profiles/**/service.json
+.config/obs-studio/plugin_config/obs-websocket
+.config/obs-studio/plugin_config/rtmp-services
+.config/obs-studio/plugin_config/obs-browser

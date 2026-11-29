@@ -195,8 +195,9 @@
     "+extensions/env-loader.ts",
     "-extensions/tps-tracker.ts",
     "+extensions/environment-details.ts",
-    "+extensions/resilient-retry.ts",
-    "-extensions/context-guard/index.ts"
+    "-extensions/context-guard/index.ts",
+    "+extensions/antigravity-prompt-compat.ts",
+    "-extensions/resilient-retry.ts"
   ],
   "defaultThinkingLevel": "high",
   "defaultTools": [

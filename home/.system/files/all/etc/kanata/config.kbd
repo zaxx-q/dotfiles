@@ -68,7 +68,9 @@
                 ;;   Habit-press safety: swap `caps` for @capsw to get caps-word instead (self-ending).
                 ;;   To restore the key, change it to bspc.
   @nav          ;; muhenkan → hold for nav layer
-  bspc          ;; katakanahiragana → backspace too (wider target: it sits next to henkan)
+  S-f10         ;; katakanahiragana → context menu (Shift+F10). Not `menu`: that is KEY_COMPOSE, the same
+                ;;   code as the yen key below, which XKB `compose:menu` turns into Compose (not a menu key).
+                ;;   For a real Menu key: set niri xkb options to "compose:rwin", then use `rmet` on yen and `menu` here.
   menu          ;; yen → compose (KEY_COMPOSE, aliased as <MENU> in XKB)
   lsft          ;; ro → shift
   a  h  j  k  l  ;  u  d  c
