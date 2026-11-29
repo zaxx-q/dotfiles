@@ -548,7 +548,7 @@ binds {
     Mod+B              hotkey-overlay-title="Browser" { spawn "launch-or-cycle" "zen:zen-browser"; }
     // Mod+Alt+B          hotkey-overlay-title="Browser (private)" { spawn "zen-browser" "-private-window"; }
     Mod+Alt+B         hotkey-overlay-title="Browser (isolated profile)" { spawn-sh "zen-browser -P ${BROWSER_ISOLATED_PROFILE:-isolated}"; }
-    Mod+M              hotkey-overlay-title="Music" { spawn "dfr-launch-or-focus-tui" "kew"; }
+    Mod+Shift+M        hotkey-overlay-title="Music" { spawn "dfr-launch-or-focus-tui" "kew"; }
     Mod+N              hotkey-overlay-title="Notes" { spawn "noctalia" "msg" "panel-toggle" "noctalia/notes:panel"; }
     Mod+K              hotkey-overlay-title="Calculator" repeat=false { spawn "noctalia" "msg" "panel-toggle" "samuelskovbakke/calculator-plus:panel"; }
     Ctrl+Shift+Escape  hotkey-overlay-title="System health" repeat=false { spawn "dfr-launch-or-focus-tui" "monitor"; }
@@ -556,10 +556,10 @@ binds {
     // #"Tools"
     Mod+P             hotkey-overlay-title="Pick window" { spawn "kitty" "--single-instance" "--class=dfr.floating.kitty" "sh" "-c" "printf 'Pick a window...\n\n'; niri msg pick-window; niri msg action focus-window-previous; printf '\nDone! Press CTRL+c to quit\n'; read"; }
     Mod+Semicolon     hotkey-overlay-title="Compose key cheatsheet" repeat=false { spawn "compose-picker"; }
-    Mod+I             hotkey-overlay-title="Generate QR code" { spawn "noctalia" "msg" "panel-toggle" "abuamar142/qr-share:panel"; }
+    Mod+I             hotkey-overlay-title="Ask Google AI" repeat=false { spawn "bash" "-c" "sentinel='🔍'; query=$(printf '%s\n' \"$sentinel\" | noctalia dmenu -p 'Ask Google AI'); if [ -z \"$query\" ] || [ \"$query\" = \"$sentinel\" ]; then exit 0; fi; encoded=$(jq -rn --arg q \"$query\" '$q|@uri'); niri msg action spawn -- xdg-open \"https://www.google.com/search?q=${encoded}&udm=50\""; }
+    Mod+Alt+I         hotkey-overlay-title="Search Google" repeat=false { spawn "bash" "-c" "sentinel='🔍'; query=$(printf '%s\n' \"$sentinel\" | noctalia dmenu -p 'Search Google'); if [ -z \"$query\" ] || [ \"$query\" = \"$sentinel\" ]; then exit 0; fi; encoded=$(jq -rn --arg q \"$query\" '$q|@uri'); niri msg action spawn -- xdg-open \"https://www.google.com/search?q=${encoded}\""; }
     Mod+Alt+P         hotkey-overlay-title="Crashes panel" { spawn "noctalia" "msg" "panel-toggle" "umedbazarov/crashes:panel"; }
     // Mod+Shift+P       hotkey-overlay-title="Pick color" { spawn-sh "killall hyprpicker || hyprpicker --autocopy --lowercase-hex"; }
-    Alt+Q             hotkey-overlay-title="Ask Google AI" repeat=false { spawn "bash" "-c" "sentinel='🔍'; query=$(printf '%s\n' \"$sentinel\" | noctalia dmenu -p 'Ask Google AI'); if [ -z \"$query\" ] || [ \"$query\" = \"$sentinel\" ]; then exit 0; fi; encoded=$(jq -rn --arg q \"$query\" '$q|@uri'); niri msg action spawn -- xdg-open \"https://www.google.com/search?q=${encoded}&udm=50\""; }
     Ctrl+Grave        hotkey-overlay-title="AI Prompt Bridge: text edit" { spawn "AIPromptBridge" "--trigger" "textedit"; }
     Ctrl+Shift+Grave  hotkey-overlay-title="AI Prompt Bridge: text edit (clipboard)" { spawn "AIPromptBridge" "--trigger" "textedit-clipboard"; }
     Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
@@ -578,7 +578,7 @@ binds {
     // Alt+Print      hotkey-overlay-title="Screenshot toolkit menu" { spawn "noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "toggle"; }
     Mod+O             hotkey-overlay-title="Annotation tool" { spawn "wayscriber" "--active"; }
     Mod+Y             hotkey-overlay-title="Cast focused window" { spawn-sh "niri msg action set-dynamic-cast-window --id $(niri msg --json focused-window | jq .id)"; }
-    Mod+Alt+Y         hotkey-overlay-title="Mirror focused monitor to a window" repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
+    Mod+M             hotkey-overlay-title="Mirror focused monitor to a window" repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
     Mod+U             hotkey-overlay-title="Pin to screen (frozen)" { spawn "pin-to-screen" "--noctalia"; }
     Mod+Alt+U         hotkey-overlay-title="Select region to float / pin to screen" { spawn "pin-to-screen"; }
     Alt+Print         hotkey-overlay-title="Screen Toolkit" { spawn "screen-toolkit"; }
