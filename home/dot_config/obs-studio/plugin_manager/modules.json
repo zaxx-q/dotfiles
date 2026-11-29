@@ -1,44 +1,5 @@
 [
     {
-        "display_name": "",
-        "enabled": true,
-        "encoders": [
-            "obs_x264"
-        ],
-        "id": "",
-        "module_name": "obs-x264",
-        "outputs": [],
-        "services": [],
-        "sources": [],
-        "version": ""
-    },
-    {
-        "display_name": "",
-        "enabled": true,
-        "encoders": [],
-        "id": "",
-        "module_name": "obs-webkitgtk",
-        "outputs": [],
-        "services": [],
-        "sources": [
-            "webkitgtk"
-        ],
-        "version": ""
-    },
-    {
-        "display_name": "",
-        "enabled": true,
-        "encoders": [],
-        "id": "",
-        "module_name": "obs-pwvideo",
-        "outputs": [],
-        "services": [],
-        "sources": [
-            "pipewire-video-source"
-        ],
-        "version": ""
-    },
-    {
         "display_name": "DistroAV",
         "enabled": true,
         "encoders": [],
@@ -57,15 +18,17 @@
         "version": ""
     },
     {
-        "display_name": "",
+        "display_name": "Live Background Removal Lite",
         "enabled": true,
         "encoders": [],
-        "id": "",
-        "module_name": "obs-backgroundremoval",
+        "id": "tokyo.kaito.live-backgroundremoval-lite",
+        "module_name": "live-backgroundremoval-lite",
         "outputs": [],
         "services": [],
-        "sources": [],
-        "version": ""
+        "sources": [
+            "live_backgroundremoval_lite"
+        ],
+        "version": "4.0.1"
     },
     {
         "display_name": "",
@@ -83,16 +46,53 @@
         "version": ""
     },
     {
-        "display_name": "Live Background Removal Lite",
+        "display_name": "",
         "enabled": true,
         "encoders": [],
-        "id": "tokyo.kaito.live-backgroundremoval-lite",
-        "module_name": "live-backgroundremoval-lite",
+        "id": "",
+        "module_name": "obs-pwvideo",
         "outputs": [],
         "services": [],
         "sources": [
-            "live_backgroundremoval_lite"
+            "pipewire-video-source"
         ],
-        "version": "4.0.1"
+        "version": ""
+    },
+    {
+        "display_name": "",
+        "enabled": true,
+        "encoders": [],
+        "id": "",
+        "module_name": "obs-webkitgtk",
+        "outputs": [],
+        "services": [],
+        "sources": [
+            "webkitgtk"
+        ],
+        "version": ""
+    },
+    {
+        "display_name": "",
+        "enabled": true,
+        "encoders": [
+            "obs_x264"
+        ],
+        "id": "",
+        "module_name": "obs-x264",
+        "outputs": [],
+        "services": [],
+        "sources": [],
+        "version": ""
+    },
+    {
+        "display_name": "",
+        "enabled": false,
+        "encoders": [],
+        "id": "",
+        "module_name": "obs-backgroundremoval",
+        "outputs": [],
+        "services": [],
+        "sources": [],
+        "version": ""
     }
 ]
