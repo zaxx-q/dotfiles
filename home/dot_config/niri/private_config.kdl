@@ -18,9 +18,8 @@
 
 environment {}
 
-// Start dms in systemd autostart instead to make xdg autostart apps after dms.
-// spawn-at-startup "dms" "run"
-spawn-at-startup "uwsm-app" "-s" "b" "--" "noctalia"
+// Start Noctalia via systemd (noctalia.service) so xdg-autostart apps start after it.
+// spawn-at-startup "uwsm-app" "-s" "b" "--" "noctalia"
 
 // spawn-at-startup "swayidle" "-w"
 // spawn-at-startup "waybar"

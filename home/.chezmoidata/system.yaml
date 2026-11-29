@@ -108,6 +108,7 @@ services:
     - virtlogd.socket
     - docker.service
     - docker-desktop.service --user
+    - noctalia.service --user
   extras:
     - hd-idle.service
     - kanata.service
