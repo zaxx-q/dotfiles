@@ -1,0 +1,7 @@
+{
+	"vaapi_device": "/dev/dri/by-path/pci-0000:04:00.0-render",
+	"rate_control": "CQP",
+	"qp": 23,
+	"keyint_sec": 4,
+	"bf": 2
+}
