@@ -7,14 +7,9 @@ set -o pipefail
 lint() {
   # Lint all supported file types
   local shellcheck_cmd=(shellcheck)
-  local ruff_cmd=(ruff)
 
   if ! command -v shellcheck >/dev/null 2>&1; then
-    local shellcheck_cmd=(docker container run --rm -i -v "${PWD}:/mnt" koalaman/shellcheck:stable)
-  fi
-
-  if ! command -v ruff >/dev/null 2>&1; then
-    local ruff_cmd=(docker container run --rm -i -v "${PWD}:/io" -u "$(id -u):$(id -g)" ghcr.io/astral-sh/ruff:0.15.11)
+    shellcheck_cmd=(docker container run --rm -i -v "${PWD}:/mnt" koalaman/shellcheck:stable)
   fi
 
   find . -type f \
@@ -27,20 +22,23 @@ lint() {
     -exec sh -c 'head -n 1 "${1}" | grep --quiet -E "^(#!.*sh|# shellcheck shell=)"' _ {} \; \
     -exec "${shellcheck_cmd[@]}" {} +
 
-  "${ruff_cmd[@]}" check "${@}"
+  if [ -n "$(find . -type f ! -path "./.git/*" ! -path "./.ruff_cache/*" \( -name "*.py" -o -name "*.pyi" -o -name "*.ipynb" \) -print -quit)" ]; then
+    local ruff_cmd=(ruff)
+
+    if ! command -v ruff >/dev/null 2>&1; then
+      ruff_cmd=(docker container run --rm -i -v "${PWD}:/io" -u "$(id -u):$(id -g)" ghcr.io/astral-sh/ruff:0.15.11)
+    fi
+
+    "${ruff_cmd[@]}" check "${@}"
+  fi
 }
 
 format() {
   # Format all supported file types
   local shfmt_cmd=(shfmt)
-  local ruff_cmd=(ruff)
 
   if ! command -v shfmt >/dev/null 2>&1; then
-    local shfmt_cmd=(docker container run --rm -i -v "${PWD}:/mnt" -u "$(id -u):$(id -g)" -w /mnt mvdan/shfmt:v3)
-  fi
-
-  if ! command -v ruff >/dev/null 2>&1; then
-    local ruff_cmd=(docker container run --rm -i -v "${PWD}:/io" -u "$(id -u):$(id -g)" ghcr.io/astral-sh/ruff:0.15.11)
+    shfmt_cmd=(docker container run --rm -i -v "${PWD}:/mnt" -u "$(id -u):$(id -g)" -w /mnt mvdan/shfmt:v3)
   fi
 
   local shfmt_args=("--write")
@@ -48,7 +46,7 @@ format() {
   for arg in "${@}"; do
     [ "${arg}" == "--check" ] && shfmt_args+=("--diff")
 
-    if [ "${arg}" == "-d" ] || [ "${arg}" == "--diff" ] || [ "${shfmt_args[1]}" == "--diff" ]; then
+    if [ "${arg}" == "-d" ] || [ "${arg}" == "--diff" ] || [ "${shfmt_args[1]:-}" == "--diff" ]; then
       unset "shfmt_args[0]"
     fi
   done
@@ -57,8 +55,16 @@ format() {
   # shfmt only guesses zsh from a file named .zshrc, not chezmoi's dot_zshrc.
   "${shfmt_cmd[@]}" "${shfmt_args[@]}" -ln=zsh home/dot_config/zsh/dot_zshrc
 
-  "${ruff_cmd[@]}" check --fix
-  "${ruff_cmd[@]}" format "${@}"
+  if [ -n "$(find . -type f ! -path "./.git/*" ! -path "./.ruff_cache/*" \( -name "*.py" -o -name "*.pyi" -o -name "*.ipynb" \) -print -quit)" ]; then
+    local ruff_cmd=(ruff)
+
+    if ! command -v ruff >/dev/null 2>&1; then
+      ruff_cmd=(docker container run --rm -i -v "${PWD}:/io" -u "$(id -u):$(id -g)" ghcr.io/astral-sh/ruff:0.15.11)
+    fi
+
+    "${ruff_cmd[@]}" check --fix
+    "${ruff_cmd[@]}" format "${@}"
+  fi
 }
 
 chezmoi:check() {
@@ -119,6 +125,73 @@ chezmoi:check() {
       "${shellcheck_cmd[@]}" --shell=bash "${rendered}" || failed=1
     done < <(find home -type f -name '*.tmpl' ! -path 'home/.chezmoitemplates/*' ! -path 'home/.system/*' ! -name '.chezmoi*' -print0)
   done
+
+  # Verify every external in .chezmoiexternal.toml.tmpl is ignored on `chezmoi add`
+  # (so `chezmoi add <dir>` doesn't vendor externals) and NOT ignored on `apply`.
+  local ext ignore_add ignore_apply matched line
+  ignore_add="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" --override-data '{"chezmoi":{"command":"add"},"external_scripts":{"skip":[]}}' execute-template <home/.chezmoiignore)"
+  ignore_apply="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" --override-data '{"chezmoi":{"command":"apply"},"external_scripts":{"skip":[]}}' execute-template <home/.chezmoiignore)"
+
+  while IFS= read -r ext; do
+    ext="${ext#\[\"}"
+    ext="${ext%\"\]}"
+    [ -n "${ext}" ] || continue
+
+    matched=0
+    while IFS= read -r line; do
+      [ -n "${line}" ] && [[ "${line}" != \#* ]] || continue
+      if [[ "${ext}" == "${line}" || "${ext}" == "${line}"/* ]]; then
+        matched=1
+        break
+      fi
+    done <<<"${ignore_add}"
+    if [ "${matched}" == "0" ]; then
+      echo "External '${ext}' missing from add-mode section of home/.chezmoiignore" >&2
+      failed=1
+    fi
+
+    while IFS= read -r line; do
+      [ -n "${line}" ] && [[ "${line}" != \#* ]] || continue
+      if [[ "${ext}" == "${line}" || "${ext}" == "${line}"/* ]]; then
+        echo "External '${ext}' is unconditionally ignored in home/.chezmoiignore ('${line}')" >&2
+        failed=1
+        break
+      fi
+    done <<<"${ignore_apply}"
+  done < <(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" --override-data '{"external_scripts":{"skip":[]}}' execute-template <home/.chezmoiexternal.toml.tmpl | grep -E '^\["[^"]+"\]$' || true)
+
+  # Verify keep.yaml entries point to hidden base files and valid modify_ templates.
+  local keep_entries k_target k_base k_src
+  # shellcheck disable=SC2016
+  keep_entries="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" execute-template '{{ range $t, $e := .keep }}{{ $t }}|{{ $e.base }}{{ "\n" }}{{ end }}')"
+  while IFS="|" read -r k_target k_base; do
+    [ -n "${k_target}" ] || continue
+
+    if [ ! -f "home/${k_base}" ]; then
+      echo "keep.yaml '${k_target}': missing base file home/${k_base}" >&2
+      failed=1
+      continue
+    fi
+    if [[ "$(basename -- "${k_base}")" != .* ]]; then
+      echo "keep.yaml '${k_target}': base '${k_base}' must start with '.' so chezmoi ignores it" >&2
+      failed=1
+    fi
+
+    if ! k_src="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" source-path "${HOME}/${k_target}" 2>&1)"; then
+      echo "keep.yaml '${k_target}': ${k_src}" >&2
+      failed=1
+    elif [[ "$(basename -- "${k_src}")" != modify_* ]]; then
+      echo "keep.yaml '${k_target}': expected modify_ source file, got ${k_src}" >&2
+      failed=1
+    fi
+
+    # shellcheck disable=SC2016
+    if ! chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" execute-template \
+      '{{ includeTemplate "modify-keep" (dict "base" "'"${k_base}"'" "stdin" "" "keep" (index .keep "'"${k_target}"'").patterns) }}' >/dev/null; then
+      echo "keep.yaml '${k_target}': modify-keep template failed" >&2
+      failed=1
+    fi
+  done <<<"${keep_entries}"
 
   [ "${failed}" == "0" ] || return 1
   echo "All scripts render and pass for ${#profiles[@]} profiles"
