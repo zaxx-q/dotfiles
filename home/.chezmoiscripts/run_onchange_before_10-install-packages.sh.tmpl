@@ -241,7 +241,7 @@ JSON
 
     # Choose driver based on generation.
     case "${gpu_line}" in
-    *HD\ Graphics* | *Iris* | *Xe*) _gpu_pkg "intel-media-driver" ;;
+    *HD\ Graphics* | *Iris* | *Xe* | *Arrow\ Lake*) _gpu_pkg "intel-media-driver" ;;
     *2nd\ Gen* | *3rd\ Gen* | *GMA*) _gpu_pkg "libva-intel-driver" ;;
     *) _unsupported_gpu "See if your GPU is listed here: https://wiki.archlinux.org/title/Intel_graphics" "Intel" ;;
     esac

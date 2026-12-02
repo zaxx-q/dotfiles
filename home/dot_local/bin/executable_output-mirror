@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Mirror the focused output to the output you select.
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+if [ -z "${NIRI_SOCKET:-}" ]; then
+  echo "This script is only available with the desktop environment, aborting!" >&2
+  exit 1
+fi
+
+OUTPUT_FOCUSED="$(niri msg --json focused-output | jq --raw-output .name)"
+
+OUTPUT_SELECTED="$(
+  niri msg --json outputs |
+    jq --raw-output "keys[]" |
+    noctalia dmenu --prompt "Mirror ${OUTPUT_FOCUSED} (focused) to" || true
+)"
+
+[ -n "${OUTPUT_SELECTED}" ] || exit 0
+killall wl-mirror 2>/dev/null || true
+
+wl-mirror "${OUTPUT_FOCUSED}" >/dev/null 2>&1 &
+
+notify-send "Output ${OUTPUT_FOCUSED} mirrored to ${OUTPUT_SELECTED}"
+
+[ "${OUTPUT_SELECTED}" == "${OUTPUT_FOCUSED}" ] && exit 0
+
+sleep 0.2
+niri msg action move-window-to-monitor "${OUTPUT_SELECTED}"
+niri msg action fullscreen-window
+niri msg action focus-window-previous

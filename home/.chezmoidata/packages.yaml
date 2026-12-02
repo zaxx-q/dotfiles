@@ -125,6 +125,7 @@ packages:
       - waybar
       - wiremix
       - wireplumber
+      - wl-mirror
       - wlrctl
       - xarchiver
       - xdg-desktop-portal-gnome
@@ -285,6 +286,7 @@ packages:
       - waybar
       - wiremix
       - wireplumber
+      - wl-mirror
       - xarchiver
       - xdg-desktop-portal-gnome
       - xdg-desktop-portal-gtk

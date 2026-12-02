@@ -392,6 +392,7 @@ window-rule {
     match app-id=r#"^gimp$"# title=r#"Preferences"#
     match app-id=r#"^mpv$"#
     match app-id=r#"^soffice$"# title=r#"^Text Import"#
+    match app-id=r#"^com\.gabm\.satty$"#
     match app-id=r#"^[tT]hunar$"# title=r#"^(Rename |File Operation )"#
     match app-id=r#"^virt-manager$"# title=r#" - Connection Details"#
     match app-id=r#"^wev$"#
@@ -430,7 +431,6 @@ window-rule {
 
 // Screenshot annotation tools.
 window-rule {
-    match app-id=r#"^com\.gabm\.satty$"#
     match app-id=r#"^dev\.tensaku\.Tensaku$"#
     open-floating true
     min-width 730
@@ -578,7 +578,7 @@ binds {
     // Alt+Print      hotkey-overlay-title="Screenshot toolkit menu" { spawn "noctalia" "msg" "plugin" "alexander/screen-toolkit:service" "all" "toggle"; }
     Mod+O             hotkey-overlay-title="Annotation tool" { spawn "wayscriber" "--active"; }
     Mod+Y             hotkey-overlay-title="Cast focused window" { spawn-sh "niri msg action set-dynamic-cast-window --id $(niri msg --json focused-window | jq .id)"; }
-    Mod+M             hotkey-overlay-title="Mirror focused monitor to a window" repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
+    Mod+M             hotkey-overlay-title="Mirror focused output" repeat=false { spawn "output-mirror"; }
     Mod+U             hotkey-overlay-title="Pin to screen (frozen)" { spawn "pin-to-screen" "--noctalia"; }
     Mod+Alt+U         hotkey-overlay-title="Select region to float / pin to screen" { spawn "pin-to-screen"; }
     Alt+Print         hotkey-overlay-title="Screen Toolkit" { spawn "screen-toolkit"; }

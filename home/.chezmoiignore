@@ -39,7 +39,9 @@
 .local/bin/dfr-launch-or-focus-tui
 .local/bin/dfr-toggle-notifications
 .local/bin/kdenlive
+.local/bin/keylight
 .local/bin/mkclip
+.local/bin/output-mirror
 .local/bin/output-scale
 .local/bin/output-toggle-mouse-lock
 .local/bin/rec-start
