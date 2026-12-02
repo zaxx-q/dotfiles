@@ -1,11 +1,12 @@
 {{- /*
   Paths are relative to $HOME. This file is itself a template.
 
-  Three kinds of rules live here:
+  Four kinds of rules live here:
     1. Targets this machine opted out of (`skip.targets` in .chezmoidata/system.yaml)
     2. Desktop only files (gui = false -> not deployed), this mirrors
        CONFIG_INSTALL_GUI_LINUX from the old dotfriedrice setup
     3. Runtime files and secrets that must never get into the repo
+    4. Externals from .chezmoiexternal.toml.tmpl (ignored only on `chezmoi add`)
 */ -}}
 
 {{- /* 1. Opted out */ -}}
@@ -94,3 +95,23 @@
 .config/obs-studio/plugin_config/obs-websocket
 .config/obs-studio/plugin_config/rtmp-services
 .config/obs-studio/plugin_config/obs-browser
+
+{{- /* 4. Externals (managed by .chezmoiexternal.toml.tmpl). Only ignored during
+       `chezmoi add` so `chezmoi apply` still downloads/updates them, while
+       `chezmoi add ~/.config/mpv` (etc.) won't copy them into the repo. */ -}}
+{{ if eq .chezmoi.command "add" }}
+.config/mpv/fonts
+.config/mpv/shaders
+.config/mpv/scripts/uosc
+.config/mpv/scripts/mpris.run
+.config/mpv/scripts/sponsorblock_minimal.lua
+.config/mpv/scripts/thumbfast.lua
+.config/mpv/scripts/selectformat.lua
+.config/tmux/plugins/tpm
+{{- $skip := .external_scripts.skip -}}
+{{- range (concat .external_scripts.default .external_scripts.extras) }}
+{{-   if not (has .name $skip) }}
+.local/bin/{{ .name }}
+{{-   end }}
+{{- end }}
+{{ end }}
