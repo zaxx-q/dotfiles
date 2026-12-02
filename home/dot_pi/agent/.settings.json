@@ -211,7 +211,7 @@
   },
   "hideThinkingBlock": false,
   "defaultProvider": "cliproxyapi",
-  "defaultModel": "gemini-3.8-flash-high",
+  "defaultModel": "gemini-4-hydrogen-xhigh",
   "transport": "websocket-cached",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-boomerang\",\"scope\":\"user\"}": "0.7.0",
