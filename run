@@ -139,7 +139,9 @@ chezmoi:check() {
 
     matched=0
     while IFS= read -r line; do
-      [ -n "${line}" ] && [[ "${line}" != \#* ]] || continue
+      if [ -z "${line}" ] || [[ "${line}" == \#* ]]; then
+        continue
+      fi
       if [[ "${ext}" == "${line}" || "${ext}" == "${line}"/* ]]; then
         matched=1
         break
@@ -151,7 +153,9 @@ chezmoi:check() {
     fi
 
     while IFS= read -r line; do
-      [ -n "${line}" ] && [[ "${line}" != \#* ]] || continue
+      if [ -z "${line}" ] || [[ "${line}" == \#* ]]; then
+        continue
+      fi
       if [[ "${ext}" == "${line}" || "${ext}" == "${line}"/* ]]; then
         echo "External '${ext}' is unconditionally ignored in home/.chezmoiignore ('${line}')" >&2
         failed=1
