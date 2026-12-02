@@ -394,6 +394,101 @@ ci:test() {
   chezmoi:check
 }
 
+_upstream_file() {
+  echo "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_docs/upstream-sync.md"
+}
+
+_upstream_ensure_remote() {
+  local remote_url="https://github.com/nickjj/dotfriedrice.git"
+
+  if ! git remote get-url nickjj >/dev/null 2>&1; then
+    git remote add nickjj "${remote_url}"
+  fi
+
+  git fetch nickjj --quiet
+}
+
+_upstream_watermark() {
+  local sync_file sha
+  sync_file="$(_upstream_file)"
+
+  if [ ! -f "${sync_file}" ]; then
+    echo "Missing ${sync_file}" >&2
+    return 1
+  fi
+
+  sha="$(grep -E '^- \*\*Last reviewed commit\*\*:' "${sync_file}" | grep -oE '[0-9a-f]{40}' | head -n 1 || true)"
+
+  if [ -z "${sha}" ]; then
+    echo "Could not parse last reviewed commit SHA from ${sync_file}" >&2
+    return 1
+  fi
+
+  echo "${sha}"
+}
+
+upstream:diff() {
+  # Fetch nickjj/master and list commits since the watermark in
+  # _docs/upstream-sync.md. Extra arguments are passed to `git log`.
+  #
+  #   ./run upstream:diff
+  #   ./run upstream:diff --patch
+  local sha count
+
+  _upstream_ensure_remote
+  sha="$(_upstream_watermark)"
+
+  if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then
+    echo "Watermark commit ${sha} not found in nickjj/master history" >&2
+    return 1
+  fi
+
+  count="$(git rev-list --count "${sha}..nickjj/master")"
+  if [ "${count}" == "0" ]; then
+    echo "Already up to date with nickjj/master (${sha:0:7})."
+    return 0
+  fi
+
+  echo "${count} new commit(s) in ${sha:0:7}..nickjj/master:"
+  echo
+  if (("${#}")); then
+    git log "${@}" "${sha}..nickjj/master"
+  else
+    git log --oneline --stat "${sha}..nickjj/master"
+  fi
+}
+
+upstream:mark() {
+  # Update _docs/upstream-sync.md to record the latest reviewed nickjj/master
+  # commit (defaults to nickjj/master HEAD).
+  #
+  #   ./run upstream:mark
+  #   ./run upstream:mark <commit-sha>
+  local ref="${1:-nickjj/master}" sync_file sha today tmp_file
+  sync_file="$(_upstream_file)"
+
+  _upstream_ensure_remote
+  sha="$(git rev-parse --verify "${ref}^{commit}")"
+  today="$(date +%Y-%m-%d)"
+
+  tmp_file="$(mktemp)"
+  awk -v sha="${sha}" -v today="${today}" '
+    BEGIN { bt = sprintf("%c", 96) }
+    /^- \*\*Last reviewed commit\*\*:/ {
+      print "- **Last reviewed commit**: " bt sha bt
+      next
+    }
+    /^- \*\*Last reviewed date\*\*:/ {
+      print "- **Last reviewed date**: " bt today bt
+      next
+    }
+    { print }
+  ' "${sync_file}" >"${tmp_file}"
+  mv -- "${tmp_file}" "${sync_file}"
+
+  echo "Updated upstream watermark to ${sha} (${today})."
+}
+
 help() {
   printf "%s <task> [args]\n\nTasks:\n" "${0}"
 
