@@ -204,18 +204,18 @@ Look:
 
 Change:
 
-| Command                                            | What it does                                                                    |
-| :------------------------------------------------- | :------------------------------------------------------------------------------ |
-| `chezmoi edit <target>`                            | Edit the repo's copy of a file (`--apply`, `--watch`)                           |
-| `chezmoi edit-config`                              | Edit `~/.config/chezmoi/chezmoi.toml`                                           |
-| `chezmoi cd`                                       | A shell inside the repo (`exit` to leave)                                       |
-| `chezmoi git -- <args>`                            | Run git in the repo                                                             |
-| `chezmoi add <path>`                               | Start tracking a file or directory (`--template`)                               |
-| `chezmoi re-add`                                   | Take changed files from `~` into the repo, not templates                        |
-| `chezmoi merge <target>`                           | Merge the file in `~` with the repo's version in VS Code, for templates         |
-| `chezmoi forget <target>`                          | Stop tracking, keep the file                                                    |
-| `chezmoi execute-template '{{ .distro }}'`         | Try a template expression                                                       |
-| `chezmoi state delete-bucket --bucket=scriptState` | Make every script run again at the next apply                                   |
+| Command                                            | What it does                                                            |
+| :------------------------------------------------- | :---------------------------------------------------------------------- |
+| `chezmoi edit <target>`                            | Edit the repo's copy of a file (`--apply`, `--watch`)                   |
+| `chezmoi edit-config`                              | Edit `~/.config/chezmoi/chezmoi.toml`                                   |
+| `chezmoi cd`                                       | A shell inside the repo (`exit` to leave)                               |
+| `chezmoi git -- <args>`                            | Run git in the repo                                                     |
+| `chezmoi add <path>`                               | Start tracking a file or directory (`--template`)                       |
+| `chezmoi re-add`                                   | Take changed files from `~` into the repo, not templates                |
+| `chezmoi merge <target>`                           | Merge the file in `~` with the repo's version in VS Code, for templates |
+| `chezmoi forget <target>`                          | Stop tracking, keep the file                                            |
+| `chezmoi execute-template '{{ .distro }}'`         | Try a template expression                                               |
+| `chezmoi state delete-bucket --bucket=scriptState` | Make every script run again at the next apply                           |
 
 Handy flags: `-n` dry run, `-v` verbose, `--force` no prompts, `-i` / `-x`
 include or exclude entry types (`files`, `dirs`, `symlinks`, `scripts`,
@@ -251,6 +251,7 @@ template puts the machine's own text back in just those lines:
 | :-------------------------------- | :--------------------------------------- | :-------------------------------------------------------------------- |
 | `~/.pi/agent/settings.json`       | `home/dot_pi/agent/.settings.json`       | `"lastChangelogVersion"` and the `"extensionChangelogVersions"` block |
 | `~/.config/xarchiver/xarchiverrc` | `home/dot_config/xarchiver/.xarchiverrc` | the `mainwindow=` line                                                |
+| `~/.config/fsearch/fsearch.conf`  | `home/dot_config/fsearch/.fsearch.conf`  | the `window_width=` and `window_height=` lines                        |
 
 `chezmoi status` is clean while only those parts moved and `chezmoi apply` keeps
 them. The rest of the file is still managed, so any other change shows up and

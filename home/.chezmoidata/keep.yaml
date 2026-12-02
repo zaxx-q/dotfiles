@@ -19,4 +19,9 @@ keep:
   ".config/xarchiver/xarchiverrc":
     base: dot_config/xarchiver/.xarchiverrc
     patterns:
-      - '^mainwindow=.*$'
+      - "^mainwindow=.*$"
+  ".config/fsearch/fsearch.conf":
+    base: dot_config/fsearch/.fsearch.conf
+    patterns:
+      - "^window_width=.*$"
+      - "^window_height=.*$"
