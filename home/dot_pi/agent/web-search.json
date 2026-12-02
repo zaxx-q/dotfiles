@@ -1,0 +1,28 @@
+{
+  "firecrawlBaseUrl": "https://api.firecrawl.dev",
+  "firecrawlApiKey": "$FIRECRAWL_API_KEY",
+  "firecrawlFreshScrape": true,
+  "searchRouting": {
+    "providers": [
+      "firecrawl",
+      "duckduckgo"
+    ],
+    "fallbackOn": [
+      "transient",
+      "quota",
+      "network",
+      "invalid-response",
+      "empty"
+    ]
+  },
+  "fetchRouting": {
+    "providers": [
+      "http",
+      "firecrawl"
+    ],
+    "allowRemoteHostedProviders": false
+  },
+  "toolActivation": "none",
+  "toolExposure": "deferred",
+  "provider": "firecrawl"
+}

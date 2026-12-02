@@ -610,13 +610,13 @@ binds {
     XF86Display             hotkey-overlay-title="Display settings" repeat=false { spawn "noctalia" "msg" "settings-toggle" "monitor"; }
 
     // #"Wallpaper"
-    Mod+BackSlash             hotkey-overlay-title="Next wallpaper (rotate mode)" repeat=false cooldown-ms=300 { spawn "wallchemy" "rotate"; }
-    Mod+Shift+BackSlash       hotkey-overlay-title="Restore previous wallpaper" repeat=false cooldown-ms=200 { spawn "wallchemy" "previous"; }
-    Mod+Ctrl+BackSlash        hotkey-overlay-title="Save current wallpaper as favorite" repeat=false { spawn "wallchemy" "favorite"; }
-    Mod+Ctrl+Shift+BackSlash  hotkey-overlay-title="Browse favorite wallpapers" repeat=false { spawn "wallchemy" "favorites"; }
-    Mod+Alt+BackSlash         hotkey-overlay-title="Hot wallpaper" repeat=false cooldown-ms=500 { spawn "wallchemy" "hot"; }
-    Mod+Alt+Shift+BackSlash   hotkey-overlay-title="Top wallpaper" repeat=false cooldown-ms=500 { spawn "wallchemy" "top"; }
-    Mod+Ctrl+Alt+BackSlash    hotkey-overlay-title="Open current wallpaper on Wallhaven" repeat=false { spawn "wallchemy" "open"; }
+    Mod+BackSlash             hotkey-overlay-title="Next wallpaper (rotate mode)" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
+    Mod+Shift+BackSlash       hotkey-overlay-title="Restore previous wallpaper" repeat=false cooldown-ms=200 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "previous"; }
+    Mod+Ctrl+BackSlash        hotkey-overlay-title="Save current wallpaper as favorite" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "favorite"; }
+    Mod+Ctrl+Shift+BackSlash  hotkey-overlay-title="Browse favorite wallpapers" repeat=false { spawn "noctalia" "msg" "panel-toggle" "zaxx-q/drift:browser"; }
+    Mod+Alt+BackSlash         hotkey-overlay-title="Hot wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "hot"; }
+    Mod+Alt+Shift+BackSlash   hotkey-overlay-title="Top wallpaper" repeat=false cooldown-ms=500 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "top"; }
+    Mod+Ctrl+Alt+BackSlash    hotkey-overlay-title="Open current wallpaper on Wallhaven" repeat=false { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "open"; }
 
     // #"System"
     Mod+L             hotkey-overlay-title="Lock screen" { spawn "noctalia" "msg" "session" "lock"; }

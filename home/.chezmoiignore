@@ -54,6 +54,8 @@
        never part of it. Listing them here keeps `chezmoi add ~/.pi/agent` (or
        ~/.config) from copying them into the repo. Replaces the .gitignore
        files the old repo had in .pi/agent and .config/zed. */ -}}
+.pi/acp.json
+.pi/acp.log
 .pi/agent/**/.env
 .pi/agent/**/sessions
 .pi/agent/**/npm
@@ -68,6 +70,8 @@
 .pi/agent/extensions/pi-permission-system/logs
 .pi/agent/themes/noctalia.json
 .pi/agent/pi-debug.log
+.pi/agent/tmp
+.pi/agent/pi-web-access
 .config/zed/themes/noctalia.json
 .config/zed/themes/dank-zed-theme.json
 .config/nvim/lua/plugins/theme.lua
