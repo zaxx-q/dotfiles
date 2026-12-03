@@ -3,24 +3,27 @@
  *
  * Adds Roo Code-style `@` mentions to Pi:
  * - Files: Type `@` to fuzzy-search project files, with optional line ranges
- * - Folders: Mention directories to include tree listing + file contents
+ * - Folders: Mention directories to include tree listing (and optionally file contents)
  * - Commits: Mention git commit hashes to include diff and metadata
  * - Diff: Mention @diff to include full diff of uncommitted changes
  *
  * Supports:
  * - File line ranges: @src/index.ts:10-50
- * - Folder mentions: @src/utils  (shows tree + reads immediate files)
+ * - Folder mentions: @src/utils  (shallow tree listing only)
  * - Commit mentions: @abc1234   (shows commit info + diff)
  * - Diff mention:    @diff      (shows staged + unstaged + untracked)
  * - Quoted paths: @"path with spaces":10-50
  *
- * Modifiers (placed immediately after @):
+ * Modifiers (placed immediately after @, combinable in any order):
  *   For files, commits & diff:
- *     @!path   or  @+path   — inject in full (no truncation / size limit)
+ *     @!path   — inject in full (no truncation / size limit)
  *   For directories:
- *     @!dir    — no size limit on individual files (but still shallow)
- *     @+dir    — read files recursively (with size limit)
- *     @!+dir   or  @+!dir  — recursive AND no size limit
+ *     @dir     — shallow tree listing only (default)
+ *     @*dir    — recursive tree listing only
+ *     @+dir    — shallow listing + read immediate files (with size limit)
+ *     @*+dir   — recursive listing + read all files (with size limit)
+ *     @!dir    — shallow listing + read immediate files in full (no size limit)
+ *     @*!dir   — recursive listing + read all files in full (no size limit)
  *
  * Place in ~/.pi/agent/extensions/file-mentions.ts
  */
@@ -130,6 +133,7 @@ interface FileMention {
 interface FolderMention {
 	type: "folder";
 	filePath: string;
+	includeContents?: boolean;
 	full?: boolean;
 	recursive?: boolean;
 }
@@ -265,9 +269,9 @@ async function discoverCommits(
 // Matches either:
 // 1. Quoted filepath: @"filename" followed by optional :range
 // 2. Unquoted filepath: @filename (which might have a :range suffix)
-// Supports optional modifier(s) like !, +, !+, or +! immediately after @
+// Supports optional modifier(s) like !, +, *, or combinations immediately after @
 const MENTION_REGEX =
-	/(?:^|(?<=\s))@([!+]{1,2})?(?:"([^"]+)"(?::(\d+)(?:-(\d+))?)?|([^\s"]+))/g;
+	/(?:^|(?<=\s))@([!*+]{1,3})?(?:"([^"]+)"(?::(\d+)(?:-(\d+))?)?|([^\s"]+))/g;
 
 /**
  * Parse and classify all @mentions in user text, returning both
@@ -297,8 +301,9 @@ function processInput(
 			const mod = modifier ?? "";
 			const hasExcl = mod.includes("!");
 			const hasPlus = mod.includes("+");
-			// For files & commits: either modifier means "full"
-			const isFull = hasExcl || hasPlus;
+			const hasStar = mod.includes("*");
+			// For files, commits & diff: ! means "full" (no truncation / size limit)
+			const isFull = hasExcl;
 
 			if (quotedPath) {
 				filePath = quotedPath;
@@ -330,15 +335,18 @@ function processInput(
 				const absPath = path.resolve(cwd, expandHome(normalized));
 				const stat = fs.statSync(absPath);
 				if (stat.isDirectory()) {
-					// For directories: ! = no size limit, + = recursive, !+ or +! = both
+					// For directories: * = recursive, + = include contents, ! = include contents in full (no size limit)
 					const dirFull = hasExcl;
-					const dirRecursive = hasPlus;
-					const key = `folder:${normalized}:${dirFull ? "full" : "trunc"}:${dirRecursive ? "rec" : "shallow"}`;
+					const dirContents = hasPlus || hasExcl;
+					const dirRecursive = hasStar;
+					const mode = dirContents ? (dirFull ? "full" : "contents") : "list";
+					const key = `folder:${normalized}:${mode}:${dirRecursive ? "rec" : "shallow"}`;
 					if (!seen.has(key)) {
 						seen.add(key);
 						mentions.push({
 							type: "folder",
 							filePath: normalized,
+							includeContents: dirContents,
 							full: dirFull,
 							recursive: dirRecursive,
 						});
@@ -530,6 +538,7 @@ function readFileContent(cwd: string, mention: FileMention): string {
 function readFolderContent(
 	cwd: string,
 	folderPath: string,
+	includeContents = false,
 	full = false,
 	recursive = false,
 ): string {
@@ -579,8 +588,8 @@ function readFolderContent(
 			} else if (entry.isFile()) {
 				folderListingLines.push(`${indentPrefix}${connector}${entry.name}`);
 
-				// Read non-binary files
-				if (!isBinaryPath(entry.name)) {
+				// Read non-binary files when file contents are requested
+				if (includeContents && !isBinaryPath(entry.name)) {
 					const filePath = relDir ? `${relDir}/${entry.name}` : entry.name;
 					const absFilePath = path.join(dir, entry.name);
 
@@ -757,15 +766,11 @@ async function getDiffInfo(
 						`diff --git a/${file} b/${file}\nnew file\n--- /dev/null\n+++ b/${file}\n@@ -0,0 +1,${lines.length} @@\n${diffLines}`,
 					);
 				} catch {
-					fileParts.push(
-						`diff --git a/${file} b/${file}\n(cannot read file)`,
-					);
+					fileParts.push(`diff --git a/${file} b/${file}\n(cannot read file)`);
 				}
 			}
 			if (fileParts.length > 0) {
-				parts.push(
-					"=== Untracked Files ===\n" + fileParts.join("\n\n"),
-				);
+				parts.push("=== Untracked Files ===\n" + fileParts.join("\n\n"));
 			}
 		}
 	}
@@ -807,12 +812,15 @@ function createMentionAutocompleteProvider(
 
 			let prefixSymbol = "";
 			let query = token;
-			// Strip leading modifier chars (!, +, !+, +!)
-			const modMatch = token.match(/^([!+]{1,2})/);
+			// Strip leading modifier chars (!, +, *)
+			const modMatch = token.match(/^([!*+]{1,3})/);
 			if (modMatch) {
 				prefixSymbol = modMatch[1];
 				query = token.slice(prefixSymbol.length);
 			}
+
+			const foldersOnly =
+				prefixSymbol.includes("*") || prefixSymbol.includes("+");
 
 			const files = await getFiles();
 			const folders = await getFolders();
@@ -825,36 +833,51 @@ function createMentionAutocompleteProvider(
 			let items: AutocompleteItem[];
 
 			if (!query.trim()) {
-				// ── No query yet — show mix of commits, folders, files ──
-				const commitItems: AutocompleteItem[] = commits
-					.slice(0, 5)
-					.map((c) => ({
-						value: `@${prefixSymbol}${c.shortHash}`,
-						label: `@${prefixSymbol}${c.shortHash}`,
-						description: `${c.subject.slice(0, 50)} (${c.author}, ${c.date})`,
+				if (foldersOnly) {
+					items = folders.slice(0, MAX_SUGGESTIONS).map((f) => ({
+						value: `@${prefixSymbol}${f}`,
+						label: `@${prefixSymbol}${f}/`,
+						description: "folder",
 					}));
-				const folderItems: AutocompleteItem[] = folders
-					.slice(0, 5)
+				} else {
+					// ── No query yet — show mix of commits, folders, files ──
+					const commitItems: AutocompleteItem[] = commits
+						.slice(0, 5)
+						.map((c) => ({
+							value: `@${prefixSymbol}${c.shortHash}`,
+							label: `@${prefixSymbol}${c.shortHash}`,
+							description: `${c.subject.slice(0, 50)} (${c.author}, ${c.date})`,
+						}));
+					const folderItems: AutocompleteItem[] = folders
+						.slice(0, 5)
+						.map((f) => ({
+							value: `@${prefixSymbol}${f}`,
+							label: `@${prefixSymbol}${f}/`,
+							description: "folder",
+						}));
+					const fileItems: AutocompleteItem[] = files
+						.slice(0, MAX_SUGGESTIONS - commitItems.length - folderItems.length)
+						.map((f) => ({
+							value: `@${prefixSymbol}${f}`,
+							label: `@${prefixSymbol}${f}`,
+							description: "file",
+						}));
+
+					const diffItem: AutocompleteItem = {
+						value: `@${prefixSymbol}diff`,
+						label: `@${prefixSymbol}diff`,
+						description: "uncommitted changes (staged + unstaged + untracked)",
+					};
+					items = [diffItem, ...commitItems, ...folderItems, ...fileItems];
+				}
+			} else if (foldersOnly) {
+				items = fuzzyFilter(folders, query, (f) => f)
+					.slice(0, MAX_SUGGESTIONS)
 					.map((f) => ({
 						value: `@${prefixSymbol}${f}`,
 						label: `@${prefixSymbol}${f}/`,
 						description: "folder",
 					}));
-				const fileItems: AutocompleteItem[] = files
-					.slice(0, MAX_SUGGESTIONS - commitItems.length - folderItems.length)
-					.map((f) => ({
-						value: `@${prefixSymbol}${f}`,
-						label: `@${prefixSymbol}${f}`,
-						description: "file",
-					}));
-
-				const diffItem: AutocompleteItem = {
-					value: `@${prefixSymbol}diff`,
-					label: `@${prefixSymbol}diff`,
-					description:
-						"uncommitted changes (staged + unstaged + untracked)",
-				};
-				items = [diffItem, ...commitItems, ...folderItems, ...fileItems];
 			} else if (COMMIT_HASH_RE.test(query)) {
 				// ── Hex-like query — show matching commits first, then paths ──
 				const lowerToken = query.toLowerCase();
@@ -904,22 +927,23 @@ function createMentionAutocompleteProvider(
 				)
 					.slice(0, 3)
 					.map((c) => ({
-						value: `@${c.shortHash}`,
-						label: `@${c.shortHash}`,
+						value: `@${prefixSymbol}${c.shortHash}`,
+						label: `@${prefixSymbol}${c.shortHash}`,
 						description: `${c.subject.slice(0, 50)} (${c.author}, ${c.date})`,
 					}));
 
-				const diffItems: AutocompleteItem[] =
-					"diff".startsWith(query.toLowerCase())
-						? [
-								{
-									value: `@${prefixSymbol}diff`,
-									label: `@${prefixSymbol}diff`,
-									description:
-										"uncommitted changes (staged + unstaged + untracked)",
-								},
-							]
-						: [];
+				const diffItems: AutocompleteItem[] = "diff".startsWith(
+					query.toLowerCase(),
+				)
+					? [
+							{
+								value: `@${prefixSymbol}diff`,
+								label: `@${prefixSymbol}diff`,
+								description:
+									"uncommitted changes (staged + unstaged + untracked)",
+							},
+						]
+					: [];
 				items = [...diffItems, ...pathItems, ...commitItems];
 			}
 
@@ -1056,7 +1080,13 @@ export default function fileMentionsExtension(pi: ExtensionAPI) {
 				case "folder":
 					contentBlocks.push({
 						type: "text",
-						text: readFolderContent(ctx.cwd, m.filePath, m.full, m.recursive),
+						text: readFolderContent(
+							ctx.cwd,
+							m.filePath,
+							m.includeContents,
+							m.full,
+							m.recursive,
+						),
 					});
 					break;
 

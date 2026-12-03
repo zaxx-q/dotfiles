@@ -6,7 +6,7 @@
 	<submenu></submenu>
 	<unique-id>1781764519674275-1</unique-id>
 	<command>kitty --single-instance --directory=%f</command>
-	<description></description>
+	<description>Open a terminal in this directory</description>
 	<range></range>
 	<patterns>*</patterns>
 	<startup-notify/>

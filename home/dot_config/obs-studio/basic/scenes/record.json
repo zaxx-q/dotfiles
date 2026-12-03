@@ -71,7 +71,7 @@
             "versioned_id": "pipewire-screen-capture-source",
             "settings": {
                 "ShowCursor": false,
-                "RestoreToken": "CG4KpbV6fT1ib5fFmVeSbw"
+                "RestoreToken": "CfweY13UaMM0_yEcoiDc4Q"
             },
             "mixers": 0,
             "sync": 0,
@@ -187,12 +187,96 @@
         },
         {
             "prev_ver": 537001986,
+            "name": "Video Capture Device (V4L2)",
+            "uuid": "ce85358d-a568-42ca-be96-a9de7847cd65",
+            "id": "v4l2_input",
+            "versioned_id": "v4l2_input",
+            "settings": {
+                "device_id": "/dev/video0",
+                "input": 0,
+                "pixelformat": 1196444237
+            },
+            "mixers": 0,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": true,
+            "muted": false,
+            "push-to-mute": false,
+            "push-to-mute-delay": 0,
+            "push-to-talk": false,
+            "push-to-talk-delay": 0,
+            "hotkeys": {},
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "private_settings": {},
+            "filters": [
+                {
+                    "prev_ver": 537001986,
+                    "name": "Crop/Pad",
+                    "uuid": "cf534f9d-b04e-4634-9d09-09a000c34042",
+                    "id": "crop_filter",
+                    "versioned_id": "crop_filter",
+                    "settings": {
+                        "left": 300,
+                        "right": 300
+                    },
+                    "mixers": 0,
+                    "sync": 0,
+                    "flags": 0,
+                    "volume": 1.0,
+                    "balance": 0.5,
+                    "enabled": true,
+                    "muted": false,
+                    "push-to-mute": false,
+                    "push-to-mute-delay": 0,
+                    "push-to-talk": false,
+                    "push-to-talk-delay": 0,
+                    "hotkeys": {},
+                    "deinterlace_mode": 0,
+                    "deinterlace_field_order": 0,
+                    "monitoring_type": 0,
+                    "private_settings": {}
+                },
+                {
+                    "prev_ver": 537001986,
+                    "name": "Live Background Removal Lite",
+                    "uuid": "43f20eff-0cb5-480a-99af-3b004d0b9f94",
+                    "id": "live_backgroundremoval_lite",
+                    "versioned_id": "live_backgroundremoval_lite",
+                    "settings": {
+                        "filterLevel": 300,
+                        "blurSize": 3
+                    },
+                    "mixers": 0,
+                    "sync": 0,
+                    "flags": 0,
+                    "volume": 1.0,
+                    "balance": 0.5,
+                    "enabled": true,
+                    "muted": false,
+                    "push-to-mute": false,
+                    "push-to-mute-delay": 0,
+                    "push-to-talk": false,
+                    "push-to-talk-delay": 0,
+                    "hotkeys": {},
+                    "deinterlace_mode": 0,
+                    "deinterlace_field_order": 0,
+                    "monitoring_type": 0,
+                    "private_settings": {}
+                }
+            ]
+        },
+        {
+            "prev_ver": 537001986,
             "name": "niri capture",
             "uuid": "2b6b2258-095b-4860-adef-f7850cf196c9",
             "id": "scene",
             "versioned_id": "scene",
             "settings": {
-                "id_counter": 32,
+                "id_counter": 33,
                 "custom_size": false,
                 "items": [
                     {
@@ -308,7 +392,7 @@
                     {
                         "name": "zen audio",
                         "source_uuid": "94741174-7388-4ce3-971d-6dd5c034a9e1",
-                        "visible": true,
+                        "visible": false,
                         "locked": false,
                         "rot": 0.0,
                         "scale_ref": {
@@ -414,6 +498,61 @@
                             "duration": 300
                         },
                         "private_settings": {}
+                    },
+                    {
+                        "name": "Video Capture Device (V4L2)",
+                        "source_uuid": "ce85358d-a568-42ca-be96-a9de7847cd65",
+                        "visible": true,
+                        "locked": false,
+                        "rot": 0.0,
+                        "scale_ref": {
+                            "x": 1920.0,
+                            "y": 1080.0
+                        },
+                        "align": 5,
+                        "bounds_type": 0,
+                        "bounds_align": 0,
+                        "bounds_crop": false,
+                        "crop_left": 0,
+                        "crop_top": 0,
+                        "crop_right": 0,
+                        "crop_bottom": 0,
+                        "id": 33,
+                        "group_item_backup": false,
+                        "pos": {
+                            "x": 1629.0,
+                            "y": 0.0
+                        },
+                        "pos_rel": {
+                            "x": 1.2388888597488403,
+                            "y": -1.0
+                        },
+                        "scale": {
+                            "x": 0.42794117331504822,
+                            "y": 0.42777776718139648
+                        },
+                        "scale_rel": {
+                            "x": 0.42794117331504822,
+                            "y": 0.42777776718139648
+                        },
+                        "bounds": {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        "bounds_rel": {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        "scale_filter": "disable",
+                        "blend_method": "default",
+                        "blend_type": "normal",
+                        "show_transition": {
+                            "duration": 300
+                        },
+                        "hide_transition": {
+                            "duration": 300
+                        },
+                        "private_settings": {}
                     }
                 ]
             },
@@ -437,7 +576,9 @@
                 "libobs.show_scene_item.28": [],
                 "libobs.hide_scene_item.28": [],
                 "libobs.show_scene_item.32": [],
-                "libobs.hide_scene_item.32": []
+                "libobs.hide_scene_item.32": [],
+                "libobs.show_scene_item.33": [],
+                "libobs.hide_scene_item.33": []
             },
             "deinterlace_mode": 0,
             "deinterlace_field_order": 0,

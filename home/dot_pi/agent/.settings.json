@@ -129,7 +129,6 @@
         "-index.js"
       ]
     },
-    "npm:@neilurk12/pi-lazygit",
     "npm:pi-simplify",
     "npm:pi-toggle-skills",
     "npm:@narumitw/pi-starship",

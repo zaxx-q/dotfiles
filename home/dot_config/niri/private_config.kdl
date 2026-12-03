@@ -572,6 +572,7 @@ binds {
     // Mod+Ctrl+S        hotkey-overlay-title="Screenshot (monitor: focused)" { spawn "dfr-screenshot" "monitor-focused"; }
     // Mod+Ctrl+Shift+S  hotkey-overlay-title="Screenshot (monitor: all)" { spawn "dfr-screenshot" "monitor-all"; }
     Print             hotkey-overlay-title="Screenshot (region)" { spawn "noctalia" "msg" "screenshot-region"; }
+    Mod+Print         hotkey-overlay-title="Save screenshot (region)" { spawn "noctalia" "msg" "screenshot-region" "--save-to-file" "--no-copy-to-clipboard" "--no-pipe-to-command" "--no-annotate" "--no-confirm-region"; }
     Ctrl+Shift+Print  hotkey-overlay-title="Screenshot (screen)" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
     Shift+Print       hotkey-overlay-title="Screenshot (window)" { screenshot-window; }
     Ctrl+Print        hotkey-overlay-title="Screenshot and annotate" { spawn "tensaku" "--capture"; }

@@ -1,7 +1,7 @@
 [Default Applications]
 inode/directory=thunar.desktop;
-x-scheme-handler/http=zen-browser.desktop;
-x-scheme-handler/https=zen-browser.desktop
+x-scheme-handler/http=app.zen_browser.zen.desktop
+x-scheme-handler/https=app.zen_browser.zen.desktop
 video/mp4=mpv.desktop;
 video/x-matroska=mpv.desktop;
 video/webm=mpv.desktop;
@@ -78,7 +78,7 @@ application/x-php=org.kde.kate.desktop;
 application/x-sh=org.kde.kate.desktop;
 application/xml=org.kde.kate.desktop;
 text/css=org.kde.kate.desktop;
-text/html=org.kde.kate.desktop;
+text/html=app.zen_browser.zen.desktop
 text/javascript=org.kde.kate.desktop;
 text/markdown=org.kde.kate.desktop;
 text/plain=org.kde.kate.desktop;
@@ -147,9 +147,11 @@ application/x-extension-xhtml=zen-browser.desktop
 application/x-extension-xht=zen-browser.desktop
 x-scheme-handler/stirlingpdf=Stirling-PDF-handler.desktop
 audio/x-opus+ogg=mpv.desktop
+x-scheme-handler/about=app.zen_browser.zen.desktop
+x-scheme-handler/unknown=app.zen_browser.zen.desktop
 
 [Added Associations]
-text/html=helium.desktop;zen-browser.desktop;
+text/html=zen-browser.desktop;
 application/pdf=zen-browser.desktop;
 image/svg+xml=imv.desktop;
 video/mp4=losslesscut.desktop;
@@ -165,3 +167,4 @@ application/vnd.ms-powerpoint=ai.storyteller.deckcraft.desktop;
 text/plain=losslesscut.desktop;
 application/schema+json=com.microsoft.VSCode.desktop;
 image/gif=mpv.desktop;imv.desktop;
+image/jxl=imv.desktop;
