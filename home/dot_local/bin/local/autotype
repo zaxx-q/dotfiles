@@ -381,39 +381,39 @@ if LC_ALL=C grep -q $'[^\t -~]' <<<"$TEXT"; then NON_ASCII=1; fi
 #   <name>_enter        press Enter
 # =============================================================================
 
-# shellcheck disable=SC2329  # backend functions are dispatched dynamically by emit()
+# shellcheck disable=SC2317,SC2329  # backend functions are dispatched dynamically by emit()
 wtype_type() {
   local -a a=()
   [[ -n $KEY_DELAY ]] && a=(-d "$KEY_DELAY")
   printf '%s' "$1" 2>/dev/null | wtype "${a[@]}" - 2>>"$ERRLOG"
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 wtype_enter() { wtype -k Return 2>>"$ERRLOG"; }
 
 # wlrctl: ASCII only and no delay option. It has no "key" action, so Enter is
 # sent as a literal newline character. That is best-effort and untested here:
 # if Enter does nothing with wlrctl, use wtype or ydotool, or --newline native.
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 wlrctl_type()  { wlrctl keyboard type "$1" 2>>"$ERRLOG"; }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 wlrctl_enter() { wlrctl keyboard type $'\n' 2>>"$ERRLOG"; }
 
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 ydotool_type() {
   local -a a=()
   [[ -n $KEY_DELAY ]] && a=(-d "$KEY_DELAY")
   printf '%s' "$1" 2>/dev/null | ydotool type "${a[@]}" --file - >/dev/null 2>>"$ERRLOG"
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 ydotool_enter() { ydotool key 28:1 28:0 >/dev/null 2>>"$ERRLOG"; }   # 28 = KEY_ENTER
 
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 xdotool_type() {
   local -a a=()
   [[ -n $KEY_DELAY ]] && a=(--delay "$KEY_DELAY")
   printf '%s' "$1" 2>/dev/null | xdotool type --clearmodifiers "${a[@]}" --file - 2>>"$ERRLOG"
 }
-# shellcheck disable=SC2329
+# shellcheck disable=SC2317,SC2329
 xdotool_enter() { xdotool key --clearmodifiers Return 2>>"$ERRLOG"; }
 
 # --- choose candidates ---------------------------------------------------------
