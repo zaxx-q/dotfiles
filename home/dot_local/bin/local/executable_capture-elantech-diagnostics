@@ -8,9 +8,9 @@ out_dir="$state_dir/$timestamp"
 mkdir -p "$out_dir"
 
 capture() {
-    local file="$1"
-    shift
-    "$@" >"$out_dir/$file" 2>&1 || true
+  local file="$1"
+  shift
+  "$@" >"$out_dir/$file" 2>&1 || true
 }
 
 # shellcheck disable=SC2016
@@ -46,7 +46,7 @@ capture psmouse.txt bash -c '
 capture libinput.txt libinput list-devices
 
 if command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
-    capture libinput-root.txt sudo libinput list-devices
+  capture libinput-root.txt sudo libinput list-devices
 fi
 
 printf 'Saved ELAN diagnostics to %s\n' "$out_dir"
