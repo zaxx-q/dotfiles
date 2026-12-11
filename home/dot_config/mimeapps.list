@@ -152,7 +152,7 @@ x-scheme-handler/unknown=app.zen_browser.zen.desktop
 
 [Added Associations]
 text/html=zen-browser.desktop;
-application/pdf=zen-browser.desktop;
+application/pdf=app.zen_browser.zen.desktop;zen-browser.desktop;
 image/svg+xml=imv.desktop;
 video/mp4=losslesscut.desktop;
 text/calendar=org.kde.kate.desktop;
@@ -168,3 +168,5 @@ text/plain=losslesscut.desktop;
 application/schema+json=com.microsoft.VSCode.desktop;
 image/gif=mpv.desktop;imv.desktop;
 image/jxl=imv.desktop;
+application/x-msdownload=io.github.Faugus.faugus-launcher.shortcut.desktop;
+text/x-python3=losslesscut.desktop;

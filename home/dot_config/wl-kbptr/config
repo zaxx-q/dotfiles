@@ -1,0 +1,16 @@
+# wl-kbptr: clearer labels for floating mode (the OpenCV target picker).
+
+[mode_floating]
+# Monospace, so the lookalike letters i and l are easy to tell apart.
+label_font_family=monospace
+# <min> <pct>% <max>: 60% of the target's height, never below 16 px or above 40 px.
+# Default is "12 50% 100". Raise the first number for a larger minimum.
+label_font_size=16 60% 40
+# Pure white text, and a bright yellow for the letters you have already typed.
+label_color=#ffffffff
+label_select_color=#ffdd00ff
+# Dark navy at about 70% opacity: white text stays above 6:1 contrast even on a white page,
+# and the target underneath still shows through. The default green tint is about 2:1 there.
+selectable_bg_color=#0b1a2ab4
+# A light outline, so each target's edge is visible against the dark fill.
+selectable_border_color=#66ccffff

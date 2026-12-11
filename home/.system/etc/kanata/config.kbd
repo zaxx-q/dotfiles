@@ -2,10 +2,17 @@
 ;;
 ;; CapsLock: tap → Esc, hold → Meta (Super)
 ;; Japanese keyboard ergonomic remappings
-;; Muhenkan held → nav layer (vim-style hjkl + u/d)
+;; Muhenkan held → nav layer (vim-style hjkl, u/m = page up/down)
+;; CapsLock + Muhenkan held together, either order → pointer layer
+;;   (hjkl move, u/m scroll, f/d/s left/middle/right click, a slow)
 
 (defcfg
   process-unmapped-keys yes
+)
+
+;; Re-holds Meta, but only if CapsLock is physically still down at that moment.
+(defvirtualkeys
+  rearm (switch ((input real caps)) lmet break)
 )
 
 (defsrc
@@ -17,7 +24,8 @@
   katakanahiragana
   ¥
   ro
-  a  h  j  k  l  ;  u  d  c
+  a  h  j  k  l  ;  u  d  c  m
+  f  s
 )
 
 (defalias
@@ -40,16 +48,40 @@
   ;;
   ;; Also keep `process-unmapped-keys yes` in defcfg: it makes kanata see ALL keys,
   ;; so that pressing any key (even ones not listed in defsrc) cancels the Esc.
+  ;;
+  ;; The extra `layer-while-held meta-held` only exists so that Muhenkan can tell
+  ;; CapsLock is down (see the pointer layer below). It changes nothing else.
   cap (multi
         lmet
+        (layer-while-held meta-held)
         (tap-hold-press 0 250
           (multi (release-key lmet) esc)  ;; tap: undo Meta, send Esc once
           XX                              ;; hold: nop (Meta already active)
         )
+        (on-release release-vkey rearm)   ;; letting go of CapsLock also drops a re-held Meta (see below)
       )
 
   ;; Muhenkan: hold → nav layer
   nav (layer-toggle nav)
+
+  ;; Pointer layer = CapsLock + Muhenkan held together, in either order.
+  ;;   * Muhenkan first, then CapsLock: the nav layer's caps key adds the pointer layer.
+  ;;   * CapsLock first, then Muhenkan: Meta is already down, so Muhenkan lets go of it
+  ;;     and adds the nav + pointer layers.
+  ;; Meta must not stay down while you click: niri turns Super+left/right/middle click into
+  ;; window move / resize / pan (the click never reaches the app) and Super+wheel into its
+  ;; own focus binds.
+  ;;   * Letting go of Muhenkan while CapsLock is still down puts Meta back (virtual key `rearm`,
+  ;;     defined below), so you are in plain "Meta held" mode again. If CapsLock was already
+  ;;     released, nothing is pressed. Letting go of CapsLock releases the re-held Meta.
+  ptrcaps (layer-while-held pointer)
+  navptr (multi
+           (release-key lmet)
+           (on-press release-vkey rearm)   ;; clear a previous re-hold so the next one can fire
+           @nav
+           (layer-while-held pointer)
+           (on-release press-vkey rearm)
+         )
 
   ;; Caps-word: capitalises the word you're typing, then turns itself off.
   ;; Lives on nav layer (hold Muhenkan, press c) so it can't be hit by accident.
@@ -58,6 +90,15 @@
   ;;   * Space / punctuation / any other key ends it. So does 2s of idle time.
   ;;   * Pressing the same key again also ends it (that's the -toggle variant).
   capsw (caps-word-toggle 2000)
+
+  ;; Pointer movement: (interval-ms ramp-ms min-px max-px). Raise the last number if it feels slow.
+  ml (movemouse-accel-left  8 600 2 14)
+  md (movemouse-accel-down  8 600 2 14)
+  mu (movemouse-accel-up    8 600 2 14)
+  mr (movemouse-accel-right 8 600 2 14)
+  slo (movemouse-speed 50)      ;; hold for fine control
+  wu (mwheel-up   60 120)
+  wd (mwheel-down 60 120)
 )
 
 (deflayer default
@@ -73,11 +114,42 @@
                 ;;   For a real Menu key: set niri xkb options to "compose:rwin", then use `rmet` on yen and `menu` here.
   menu          ;; yen → compose (KEY_COMPOSE, aliased as <MENU> in XKB)
   lsft          ;; ro → shift
-  a  h  j  k  l  ;  u  d  c
+  a  h  j  k  l  ;  u  d  c  m
+  f  s
 )
 
 (deflayer nav
   _
+  @ptrcaps      ;; caps → with Muhenkan already held, adds the pointer layer (no Meta)
+  _
+  _
+  _
+  _
+  _
+  _
+  home  left  down  up  right  end  pgup  _  @capsw  pgdn
+  _  _
+)
+
+;; Active only while CapsLock is held. Its one job: Muhenkan pressed now = pointer layer.
+(deflayer meta-held
+  _
+  _
+  _
+  _
+  @navptr       ;; muhenkan → release Meta, then nav + pointer layers
+  _
+  _
+  _
+  _  _  _  _  _  _  _  _  _  _
+  _  _
+)
+
+;; Pointer layer (CapsLock + Muhenkan). Right hand moves and scrolls, left hand clicks.
+;;   h j k l = move   u / m = scroll up / down   a = slow
+;;   f = left click (hold to drag)   d = middle click   s = right click
+;;   (index / middle / ring finger = left / middle / right button, like a real mouse)
+(deflayer pointer
   _
   _
   _
@@ -85,5 +157,7 @@
   _
   _
   _
-  home  left  down  up  right  end  pgup  pgdn  @capsw
+  _
+  @slo  @ml  @md  @mu  @mr  _  @wu  mmid  _  @wd
+  mlft  mrgt
 )

@@ -70,8 +70,8 @@
             "id": "pipewire-screen-capture-source",
             "versioned_id": "pipewire-screen-capture-source",
             "settings": {
-                "ShowCursor": false,
-                "RestoreToken": "CfweY13UaMM0_yEcoiDc4Q"
+                "ShowCursor": true,
+                "RestoreToken": "IFh6Rem_fME6M__MJtj_Ng"
             },
             "mixers": 0,
             "sync": 0,
@@ -276,7 +276,7 @@
             "id": "scene",
             "versioned_id": "scene",
             "settings": {
-                "id_counter": 33,
+                "id_counter": 39,
                 "custom_size": false,
                 "items": [
                     {
@@ -308,16 +308,16 @@
                             "y": -1.0
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 0.66666668653488159,
+                            "y": 0.66666668653488159
                         },
                         "scale_rel": {
                             "x": 1.0,
                             "y": 1.0
                         },
                         "bounds": {
-                            "x": 1920.0,
-                            "y": 1080.0
+                            "x": 1280.0,
+                            "y": 720.0
                         },
                         "bounds_rel": {
                             "x": 3.5555555820465088,
@@ -363,8 +363,8 @@
                             "y": -1.0
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 0.66666668653488159,
+                            "y": 0.66666668653488159
                         },
                         "scale_rel": {
                             "x": 1.0,
@@ -392,7 +392,7 @@
                     {
                         "name": "zen audio",
                         "source_uuid": "94741174-7388-4ce3-971d-6dd5c034a9e1",
-                        "visible": false,
+                        "visible": true,
                         "locked": false,
                         "rot": 0.0,
                         "scale_ref": {
@@ -418,8 +418,8 @@
                             "y": -1.0
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 0.66666668653488159,
+                            "y": 0.66666668653488159
                         },
                         "scale_rel": {
                             "x": 1.0,
@@ -473,8 +473,8 @@
                             "y": -1.0
                         },
                         "scale": {
-                            "x": 1.0,
-                            "y": 1.0
+                            "x": 0.66666668653488159,
+                            "y": 0.66666668653488159
                         },
                         "scale_rel": {
                             "x": 1.0,
@@ -502,7 +502,7 @@
                     {
                         "name": "Video Capture Device (V4L2)",
                         "source_uuid": "ce85358d-a568-42ca-be96-a9de7847cd65",
-                        "visible": true,
+                        "visible": false,
                         "locked": false,
                         "rot": 0.0,
                         "scale_ref": {
@@ -520,7 +520,7 @@
                         "id": 33,
                         "group_item_backup": false,
                         "pos": {
-                            "x": 1629.0,
+                            "x": 1086.0,
                             "y": 0.0
                         },
                         "pos_rel": {
@@ -528,8 +528,8 @@
                             "y": -1.0
                         },
                         "scale": {
-                            "x": 0.42794117331504822,
-                            "y": 0.42777776718139648
+                            "x": 0.28529411554336548,
+                            "y": 0.28518518805503845
                         },
                         "scale_rel": {
                             "x": 0.42794117331504822,
@@ -646,8 +646,8 @@
         }
     },
     "resolution": {
-        "x": 1920,
-        "y": 1080
+        "x": 1280,
+        "y": 720
     },
     "version": 2
 }

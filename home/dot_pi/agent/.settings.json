@@ -161,12 +161,6 @@
         "+extensions/tps.ts"
       ]
     },
-    {
-      "source": "npm:pi-cliproxyapi-provider",
-      "extensions": [
-        "-extensions/index.ts"
-      ]
-    },
     "npm:pi-model-system-prompt",
     "npm:pi-context-view",
     "npm:billion-context-pi-lean",

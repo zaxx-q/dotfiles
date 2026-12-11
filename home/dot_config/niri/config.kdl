@@ -83,9 +83,9 @@ input {
         // natural-scroll
         // Disable acceleration.
         accel-profile "flat"
-        // accel-speed 0.0 (default)
+        accel-speed 0.2
         // Faster scrolling with the mouse wheel.
-        scroll-factor 2.0
+        // scroll-factor 2.0
         // scroll-method "on-button-down"
         // scroll-button 274
         // scroll-button-lock
@@ -136,6 +136,12 @@ screenshot-path null
 // Disable the primary selection, including standard middle-click paste.
 clipboard {
     disable-primary
+}
+
+cursor {
+    // Get the idle cursor out of the way.
+    hide-when-typing
+    hide-after-inactive-ms 5000
 }
 
 hotkey-overlay {
@@ -268,7 +274,6 @@ layout {
 
     // Show tab state so cast targets remain identifiable in tabbed columns.
     tab-indicator {
-        hide-when-single-tab
         place-within-column
         gap 5
         width 4
@@ -534,13 +539,29 @@ binds {
     Mod+Shift+Space  hotkey-overlay-title="Bar toggle" repeat=false { spawn "noctalia" "msg" "bar-toggle"; }
     Mod+F1           hotkey-overlay-title="Keybind cheatsheet" { spawn "noctalia" "msg" "panel-toggle" "kenn/keybind-cheatsheet:cheatsheet"; }
 
+    // #"Pointer"
+    // Needs wl-kbptr (built with OpenCV for the hint bind).
+    Mod+J repeat=false hotkey-overlay-title="Click a detected target" { spawn "wl-kbptr" "-o" "modes=floating,click" "-o" "mode_floating.source=detect"; }
+    Mod+Alt+J repeat=false hotkey-overlay-title="Click anywhere (grid)" { spawn "wl-kbptr" "-o" "modes=tile,bisect"; }
+
+    // #"Bar"
+    Mod+Shift+A hotkey-overlay-title="Audio" { spawn "noctalia" "msg" "panel-toggle" "control-center" "audio"; }
+    Mod+Shift+I hotkey-overlay-title="Network" { spawn "noctalia" "msg" "panel-toggle" "control-center" "network"; }
+    Mod+Shift+B hotkey-overlay-title="Bluetooth" { spawn "noctalia" "msg" "panel-toggle" "control-center" "bluetooth"; }
+    Mod+Shift+P hotkey-overlay-title="Battery and power" { spawn "noctalia" "msg" "panel-toggle" "control-center" "power"; }
+    Mod+Shift+D hotkey-overlay-title="Calendar" { spawn "noctalia" "msg" "panel-toggle" "control-center" "calendar"; }
+    Mod+Shift+N hotkey-overlay-title="Notifications" { spawn "noctalia" "msg" "panel-toggle" "control-center" "notifications"; }
+    Mod+Shift+E hotkey-overlay-title="Open latest notification" { spawn "noctalia" "msg" "notification-invoke-latest"; }
+    Mod+Shift+X hotkey-overlay-title="Dismiss notifications" { spawn "noctalia" "msg" "notification-clear-active"; }
+    Mod+Shift+T hotkey-overlay-title="Tray drawer" { spawn "noctalia" "msg" "panel-toggle" "tray-drawer"; }
+
     // #"Applications"
     Mod+Return         hotkey-overlay-title="Terminal" { spawn "uwsm-app" "--" "kitty" "--single-instance"; }
     Mod+Alt+Return     hotkey-overlay-title="Terminal (floating)" { spawn "kitty" "--single-instance" "--class=dfr.floating.kitty"; }
-    Mod+G              hotkey-overlay-title="File manager" { spawn "uwsm-app" "thunar"; }
-    Mod+Alt+G          hotkey-overlay-title="File manager (floating)" repeat=false { spawn "dbus-run-session" "thunar" "--name=dfr.floating.thunar" "downloads"; }
-    Mod+J              hotkey-overlay-title="File manager (zoxide)" repeat=false { spawn "bash" "-c" "choice=$(zoxide query -l | noctalia dmenu -p 'zoxide'); if [ -n \"$choice\" ]; then zoxide add \"$choice\"; niri msg action spawn -- thunar \"$choice\"; fi"; }
-    Mod+H              hotkey-overlay-title="Favorite files" repeat=false { spawn "noctalia" "msg" "panel-toggle" "dunarand/bookmarks:panel" "search"; }
+    Mod+Alt+G          hotkey-overlay-title="File manager" { spawn "uwsm-app" "thunar"; }
+    Mod+Shift+G        hotkey-overlay-title="File manager (floating)" repeat=false { spawn "dbus-run-session" "thunar" "--name=dfr.floating.thunar" "downloads"; }
+    Mod+G              hotkey-overlay-title="File manager (zoxide)" repeat=false { spawn "bash" "-c" "choice=$(zoxide query -l | noctalia dmenu -p 'zoxide'); if [ -n \"$choice\" ]; then zoxide add \"$choice\"; niri msg action spawn -- thunar \"$choice\"; fi"; }
+    Mod+H              hotkey-overlay-title="Bookmarks panel" repeat=false { spawn "noctalia" "msg" "panel-toggle" "dunarand/bookmarks:panel" "search"; }
     // Mod+Alt+N          hotkey-overlay-title="Notes" { spawn "dfr-launch-or-focus-tui" "notes"; }
     // Mod+Ctrl+N         hotkey-overlay-title="Notes (directory)" { spawn-sh "dfr-launch-or-focus-tui ${EDITOR} ${NOTES_DIRECTORY}"; }
     // Mod+Alt+P          hotkey-overlay-title="Passwords" { spawn "dfr-launch-or-focus" "keepassxc"; }
@@ -554,17 +575,18 @@ binds {
     Ctrl+Shift+Escape  hotkey-overlay-title="System health" repeat=false { spawn "dfr-launch-or-focus-tui" "monitor"; }
 
     // #"Tools"
-    Mod+P             hotkey-overlay-title="Pick window" { spawn "kitty" "--single-instance" "--class=dfr.floating.kitty" "sh" "-c" "printf 'Pick a window...\n\n'; niri msg pick-window; niri msg action focus-window-previous; printf '\nDone! Press CTRL+c to quit\n'; read"; }
+    Mod+F4            hotkey-overlay-title="Pick window" { spawn "kitty" "--single-instance" "--class=dfr.floating.kitty" "sh" "-c" "printf 'Pick a window...\n\n'; niri msg pick-window; niri msg action focus-window-previous; printf '\nDone! Press CTRL+c to quit\n'; read"; }
+    Mod+P             hotkey-overlay-title="Toggle caffeine" { spawn "noctalia" "msg" "caffeine-toggle"; }
     Mod+Semicolon     hotkey-overlay-title="Compose key cheatsheet" repeat=false { spawn "compose-picker"; }
     Mod+I             hotkey-overlay-title="Ask Google AI" repeat=false { spawn "bash" "-c" "sentinel='🔍'; query=$(printf '%s\n' \"$sentinel\" | noctalia dmenu -p 'Ask Google AI'); if [ -z \"$query\" ] || [ \"$query\" = \"$sentinel\" ]; then exit 0; fi; encoded=$(jq -rn --arg q \"$query\" '$q|@uri'); niri msg action spawn -- xdg-open \"https://www.google.com/search?q=${encoded}&udm=50\""; }
     Mod+Alt+I         hotkey-overlay-title="Search Google" repeat=false { spawn "bash" "-c" "sentinel='🔍'; query=$(printf '%s\n' \"$sentinel\" | noctalia dmenu -p 'Search Google'); if [ -z \"$query\" ] || [ \"$query\" = \"$sentinel\" ]; then exit 0; fi; encoded=$(jq -rn --arg q \"$query\" '$q|@uri'); niri msg action spawn -- xdg-open \"https://www.google.com/search?q=${encoded}\""; }
-    Mod+Alt+P         hotkey-overlay-title="Crashes panel" { spawn "noctalia" "msg" "panel-toggle" "umedbazarov/crashes:panel"; }
+    Mod+Alt+P         hotkey-overlay-title="Toggle Lid Guard" { spawn "noctalia" "msg" "plugin" "8bury/lid-guard:lid-guard-service" "all" "toggle"; }
     // Mod+Shift+P       hotkey-overlay-title="Pick color" { spawn-sh "killall hyprpicker || hyprpicker --autocopy --lowercase-hex"; }
     Ctrl+Grave        hotkey-overlay-title="AI Prompt Bridge: text edit" { spawn "AIPromptBridge" "--trigger" "textedit"; }
     Ctrl+Shift+Grave  hotkey-overlay-title="AI Prompt Bridge: text edit (clipboard)" { spawn "AIPromptBridge" "--trigger" "textedit-clipboard"; }
-    Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
+    // Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
     Ctrl+Alt+A        hotkey-overlay-title="AI Prompt Bridge: audio" { spawn "AIPromptBridge" "--trigger" "audio"; }
-    Ctrl+Alt+T        hotkey-overlay-title="AI Prompt Bridge: text to speech" { spawn "AIPromptBridge" "--trigger" "tts"; }
+    // Ctrl+Alt+T        hotkey-overlay-title="AI Prompt Bridge: text to speech" { spawn "AIPromptBridge" "--trigger" "tts"; }
 
     // #"Screenshots & Capture"
     // Mod+S             hotkey-overlay-title="Screenshot (region)" { spawn "dfr-screenshot" "region"; }
@@ -582,8 +604,10 @@ binds {
     Mod+M             hotkey-overlay-title="Mirror focused output" repeat=false { spawn "output-mirror"; }
     Mod+U             hotkey-overlay-title="Pin to screen (frozen)" { spawn "pin-to-screen" "--noctalia"; }
     Mod+Alt+U         hotkey-overlay-title="Select region to float / pin to screen" { spawn "pin-to-screen"; }
+    // niri's own selector: move and resize it with your usual window binds.
+    Mod+Shift+Print   hotkey-overlay-title="Screenshot: keyboard selection" { screenshot; }
     Alt+Print         hotkey-overlay-title="Screen Toolkit" { spawn "screen-toolkit"; }
-    Mod+Alt+C         hotkey-overlay-title="Open default chat app" { spawn "launch-or-cycle" "zapfast:/home/zaxx//AppImages/zapfast.appimage"; }
+    Mod+Alt+C         hotkey-overlay-title="Open default chat app" { spawn "launch-or-cycle" "zapfast"; }
 
     // #"Media & Hardware"
     XF86HangupPhone         hotkey-overlay-title="Previous track" allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
@@ -593,8 +617,8 @@ binds {
     // XF86AudioStop           allow-when-locked=true hotkey-overlay-title="Stop track" { spawn "playerctl" "stop"; }
     // XF86AudioPrev           allow-when-locked=true hotkey-overlay-title="Previous track" { spawn "playerctl" "previous"; }
     // XF86AudioNext           allow-when-locked=true hotkey-overlay-title="Next track" { spawn "playerctl" "next"; }
-    Mod+Left                hotkey-overlay-title="Seek -5 seconds" allow-when-locked=true { spawn "playerctl" "position" "5-"; }
-    Mod+Right               hotkey-overlay-title="Seek +5 seconds" allow-when-locked=true { spawn "playerctl" "position" "5+"; }
+    Mod+Shift+H                hotkey-overlay-title="Seek -5 seconds" allow-when-locked=true { spawn "playerctl" "position" "5-"; }
+    Mod+Shift+L               hotkey-overlay-title="Seek +5 seconds" allow-when-locked=true { spawn "playerctl" "position" "5+"; }
     XF86AudioRaiseVolume    hotkey-overlay-title="Volume up" { spawn "noctalia" "msg" "volume-up"; }
     XF86AudioLowerVolume    hotkey-overlay-title="Volume down" { spawn "noctalia" "msg" "volume-down"; }
     XF86AudioMute           hotkey-overlay-title="Volume mute" { spawn "noctalia" "msg" "volume-mute"; }
@@ -608,7 +632,7 @@ binds {
     // XF86MonBrightnessUp     allow-when-locked=true hotkey-overlay-title="Increase brightness" { spawn "brightnessctl" "--class=backlight" "set" "+5%"; }
     // XF86MonBrightnessDown   allow-when-locked=true hotkey-overlay-title="Decrease brightness" { spawn "brightnessctl" "--class=backlight" "set" "5%-"; }
     XF86NotificationCenter  hotkey-overlay-title="Toggle touchpad" repeat=false { spawn "toggle-niri-touchpad" "toggle"; }
-    XF86Display             hotkey-overlay-title="Display settings" repeat=false { spawn "noctalia" "msg" "settings-toggle" "monitor"; }
+    XF86Display             hotkey-overlay-title="Display settings" repeat=false { spawn "noctalia" "msg" "panel-toggle" "control-center" "monitor"; }
 
     // #"Wallpaper"
     Mod+BackSlash             hotkey-overlay-title="Next wallpaper (rotate mode)" repeat=false cooldown-ms=300 { spawn "noctalia" "msg" "plugin" "zaxx-q/drift:service" "all" "rotate"; }
@@ -645,7 +669,7 @@ binds {
     // Mod+Ctrl+F   hotkey-overlay-title="Fill empty column space" { expand-column-to-available-width; }
     Mod+Alt+O    hotkey-overlay-title="Toggle focused window glass/readability" repeat=false { toggle-window-rule-opacity; }
     Mod+Shift+O  hotkey-overlay-title="Toggle all window glass styling" repeat=false { spawn "toggle-niri-glass"; }
-    Mod+Shift+G  hotkey-overlay-title="Toggle zero gaps and borders (flush layout)" repeat=false { spawn "toggle-niri-gaps"; }
+    Mod+Alt+Z  hotkey-overlay-title="Toggle zero gaps and borders (flush layout)" repeat=false { spawn "toggle-niri-gaps"; }
 
     // #"Layout"
     Mod+C             hotkey-overlay-title="Center column" { center-column; }
