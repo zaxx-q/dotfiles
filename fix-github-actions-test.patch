@@ -1,0 +1,867 @@
+diff --git a/home/dot_local/bin/local/autotype b/home/dot_local/bin/local/autotype
+index b14d924..57889e6 100644
+--- a/home/dot_local/bin/local/autotype
++++ b/home/dot_local/bin/local/autotype
+@@ -56,25 +56,33 @@ VERBOSE=0
+ ERRLOG=/dev/null
+ 
+ # --- small helpers -----------------------------------------------------------
+-have()  { command -v "$1" >/dev/null 2>&1; }
+-err()   { printf '%s: %s\n' "$PROG" "$*" >&2; }
+-vlog()  { (( VERBOSE )) && printf '%s: %s\n' "$PROG" "$*" >&2; return 0; }
++have() { command -v "$1" >/dev/null 2>&1; }
++err() { printf '%s: %s\n' "$PROG" "$*" >&2; }
++vlog() {
++  ((VERBOSE)) && printf '%s: %s\n' "$PROG" "$*" >&2; return 0
++}
+ is_uint() { [[ $1 =~ ^[0-9]+$ ]]; }
+-to_bool() { case ${1,,} in 1|true|yes|on) echo 1 ;; *) echo 0 ;; esac; }
++to_bool() { case ${1,,} in 1 | true | yes | on) echo 1 ;; *) echo 0 ;; esac; }
+ 
+ notify() { # notify MESSAGE [urgency]
+-  (( QUIET )) && return 0
++  ((QUIET)) && return 0
+   have notify-send || return 0
+   notify-send -a "$PROG" -u "${2:-low}" -t 3000 "$PROG" "$1" 2>/dev/null || true
+ }
+ 
+-die() { err "$*"; notify "$*" critical; exit 1; }
++die() {
++  err "$*"
++  notify "$*" critical; exit 1
++}
+ 
+-die_usage() { err "$*"; err "try '$PROG --help'"; exit 2; }
++die_usage() {
++  err "$*"
++  err "try '$PROG --help'"; exit 2
++}
+ 
+ ms_sleep() { # ms_sleep MILLISECONDS
+   local s
+-  printf -v s '%d.%03d' $(( $1 / 1000 )) $(( $1 % 1000 ))
++  printf -v s '%d.%03d' $(($1 / 1000)) $(($1 % 1000))
+   sleep "$s"
+ }
+ 
+@@ -87,17 +95,20 @@ load_config() {
+   while IFS='=' read -r k v || [[ -n $k ]]; do
+     k=${k//[[:space:]]/}
+     [[ -z $k || $k == \#* ]] && continue
+-    k=${k^^}; k=${k#AUTOTYPE_}
++    k=${k^^}
++    k=${k#AUTOTYPE_}
+     v=${v#"${v%%[![:space:]]*}"}
+     v=${v%"${v##*[![:space:]]}"}
+     if [[ $v == \"*\" || $v == \'*\' ]]; then v=${v:1:${#v}-2}; fi
+     case $k in
+-      DELAY|KEY_DELAY|BACKEND|SOURCE|PRIMARY|ENTER|NEWLINE|BATCH_LINES|PAUSE|MAX_LENGTH|KEEP_CR|QUIET) ;;
+-      *) err "config: ignoring unknown key '$k'"; continue ;;
++    DELAY | KEY_DELAY | BACKEND | SOURCE | PRIMARY | ENTER | NEWLINE | BATCH_LINES | PAUSE | MAX_LENGTH | KEEP_CR | QUIET) ;;
++    *)
++      err "config: ignoring unknown key '$k'"; continue
++      ;;
+     esac
+     var=AUTOTYPE_$k
+-    [[ -n ${!var+x} ]] || printf -v "$var" '%s' "$v"   # real env vars win
+-  done < "$CONFIG_FILE"
++    [[ -n ${!var+x} ]] || printf -v "$var" '%s' "$v" # real env vars win
++  done <"$CONFIG_FILE"
+ }
+ 
+ # --- usage ---------------------------------------------------------------------
+@@ -140,13 +151,16 @@ EOF
+ }
+ 
+ # --- option parsing ------------------------------------------------------------
+-OPTVAL=""; OPTSHIFT=1
++OPTVAL=""
++OPTSHIFT=1
+ getval() { # getval "$@"  -> sets OPTVAL and OPTSHIFT; accepts "--opt value" and "--opt=value"
+   if [[ $1 == --*=* ]]; then
+-    OPTVAL=${1#*=}; OPTSHIFT=1
++    OPTVAL=${1#*=}
++    OPTSHIFT=1
+   else
+-    (( $# >= 2 )) || die_usage "option $1 needs a value"
+-    OPTVAL=$2; OPTSHIFT=2
++    (($# >= 2)) || die_usage "option $1 needs a value"
++    OPTVAL=$2
++    OPTSHIFT=2
+   fi
+ }
+ 
+@@ -165,51 +179,110 @@ MAX_LENGTH=${AUTOTYPE_MAX_LENGTH:-0}
+ KEEP_CR=${AUTOTYPE_KEEP_CR:-0}
+ QUIET=${AUTOTYPE_QUIET:-0}
+ 
+-DRY_RUN=0; CHECK=0
+-HAVE_TEXT=0; TEXT_ARG=""; FILE_ARG=""
++DRY_RUN=0
++CHECK=0
++HAVE_TEXT=0
++TEXT_ARG=""
++FILE_ARG=""
+ POSITIONAL=()
+ 
+-while (( $# )); do
++while (($#)); do
+   case $1 in
+-    -t|--text|--text=*)             getval "$@"; TEXT_ARG=$OPTVAL; HAVE_TEXT=1; shift "$OPTSHIFT" ;;
+-    -f|--file|--file=*)             getval "$@"; FILE_ARG=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -s|--source|--source=*)         getval "$@"; SOURCE=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -b|--backend|--backend=*)       getval "$@"; BACKEND=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -d|--delay|--delay=*)           getval "$@"; DELAY=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -k|--key-delay|--key-delay=*)   getval "$@"; KEY_DELAY=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -N|--newline|--newline=*)       getval "$@"; NEWLINE=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -B|--batch-lines|--batch-lines=*) getval "$@"; BATCH_LINES=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -p|--pause|--pause=*)           getval "$@"; PAUSE_MS=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -m|--max-length|--max-length=*) getval "$@"; MAX_LENGTH=$OPTVAL; shift "$OPTSHIFT" ;;
+-    -P|--primary)  PRIMARY=1; shift ;;
+-    -e|--enter)    ENTER=1; shift ;;
+-    --keep-cr)     KEEP_CR=1; shift ;;
+-    -n|--dry-run)  DRY_RUN=1; shift ;;
+-    -c|--check)    CHECK=1; shift ;;
+-    -q|--quiet)    QUIET=1; shift ;;
+-    -v|--verbose)  VERBOSE=1; shift ;;
+-    -h|--help)     usage; exit 0 ;;
+-    -V|--version)  echo "$PROG $VERSION"; exit 0 ;;
+-    --)            shift; POSITIONAL+=("$@"); break ;;
+-    -*)            die_usage "unknown option: $1" ;;
+-    *)             POSITIONAL+=("$1"); shift ;;
++  -t | --text | --text=*)
++    getval "$@"
++    TEXT_ARG=$OPTVAL
++    HAVE_TEXT=1; shift "$OPTSHIFT"
++    ;;
++  -f | --file | --file=*)
++    getval "$@"
++    FILE_ARG=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -s | --source | --source=*)
++    getval "$@"
++    SOURCE=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -b | --backend | --backend=*)
++    getval "$@"
++    BACKEND=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -d | --delay | --delay=*)
++    getval "$@"
++    DELAY=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -k | --key-delay | --key-delay=*)
++    getval "$@"
++    KEY_DELAY=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -N | --newline | --newline=*)
++    getval "$@"
++    NEWLINE=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -B | --batch-lines | --batch-lines=*)
++    getval "$@"
++    BATCH_LINES=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -p | --pause | --pause=*)
++    getval "$@"
++    PAUSE_MS=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -m | --max-length | --max-length=*)
++    getval "$@"
++    MAX_LENGTH=$OPTVAL; shift "$OPTSHIFT"
++    ;;
++  -P | --primary)
++    PRIMARY=1; shift
++    ;;
++  -e | --enter)
++    ENTER=1; shift
++    ;;
++  --keep-cr)
++    KEEP_CR=1; shift
++    ;;
++  -n | --dry-run)
++    DRY_RUN=1; shift
++    ;;
++  -c | --check)
++    CHECK=1; shift
++    ;;
++  -q | --quiet)
++    QUIET=1; shift
++    ;;
++  -v | --verbose)
++    VERBOSE=1; shift
++    ;;
++  -h | --help)
++    usage; exit 0
++    ;;
++  -V | --version)
++    echo "$PROG $VERSION"; exit 0
++    ;;
++  --)
++    shift
++    POSITIONAL+=("$@"); break
++    ;;
++  -*) die_usage "unknown option: $1" ;;
++  *)
++    POSITIONAL+=("$1"); shift
++    ;;
+   esac
+ done
+ 
+ # --- validate settings ---------------------------------------------------------
+-PRIMARY=$(to_bool "$PRIMARY"); ENTER=$(to_bool "$ENTER")
+-KEEP_CR=$(to_bool "$KEEP_CR"); QUIET=$(to_bool "$QUIET")
++PRIMARY=$(to_bool "$PRIMARY")
++ENTER=$(to_bool "$ENTER")
++KEEP_CR=$(to_bool "$KEEP_CR")
++QUIET=$(to_bool "$QUIET")
+ 
+ [[ $DELAY =~ ^[0-9]+([.][0-9]+)?$ ]] || die_usage "--delay must be a number of seconds (got '$DELAY')"
+ for _v in KEY_DELAY BATCH_LINES PAUSE_MS MAX_LENGTH; do
+   [[ -z ${!_v} && $_v == KEY_DELAY ]] && continue
+   is_uint "${!_v}" || die_usage "${_v,,} must be a non-negative integer (got '${!_v}')"
+ done
+-case $BACKEND in auto|wtype|wlrctl|ydotool|xdotool) ;; *) die_usage "unknown backend '$BACKEND'" ;; esac
+-case $SOURCE  in auto|wl-paste|xclip|xsel) ;;          *) die_usage "unknown clipboard tool '$SOURCE'" ;; esac
+-case $NEWLINE in auto) NEWLINE="split" ;; split|native) ;; *) die_usage "--newline must be split or native" ;; esac
++case $BACKEND in auto | wtype | wlrctl | ydotool | xdotool) ;; *) die_usage "unknown backend '$BACKEND'" ;; esac
++case $SOURCE in auto | wl-paste | xclip | xsel) ;; *) die_usage "unknown clipboard tool '$SOURCE'" ;; esac
++case $NEWLINE in auto) NEWLINE="split" ;; split | native) ;; *) die_usage "--newline must be split or native" ;; esac
+ # A pause with no batch size means "after every line".
+-(( PAUSE_MS > 0 && BATCH_LINES == 0 )) && BATCH_LINES=1
++((PAUSE_MS > 0 && BATCH_LINES == 0)) && BATCH_LINES=1
+ 
+ # =============================================================================
+ # Environment detection
+@@ -219,7 +292,9 @@ YDOTOOL_SOCKET_FOUND=""
+ 
+ find_ydotool_socket() {
+   local s
+-  if [[ -n ${YDOTOOL_SOCKET:-} ]]; then YDOTOOL_SOCKET_FOUND=$YDOTOOL_SOCKET; return; fi
++  if [[ -n ${YDOTOOL_SOCKET:-} ]]; then
++    YDOTOOL_SOCKET_FOUND=$YDOTOOL_SOCKET; return
++  fi
+   for s in /run/ydotool_socket "${XDG_RUNTIME_DIR:-/run/user/$UID}/.ydotool_socket" /tmp/.ydotool_socket; do
+     if [[ -S $s ]]; then
+       YDOTOOL_SOCKET_FOUND=$s
+@@ -233,18 +308,30 @@ find_ydotool_socket() {
+ backend_usable() {
+   REASON=""
+   case $1 in
+-    wtype|wlrctl)
+-      have "$1" || { REASON="not installed"; return 1; }
+-      [[ -n ${WAYLAND_DISPLAY:-} ]] || { REASON="not a Wayland session (WAYLAND_DISPLAY unset)"; return 1; }
+-      ;;
+-    ydotool)
+-      have ydotool || { REASON="not installed"; return 1; }
+-      ;;
+-    xdotool)
+-      have xdotool || { REASON="not installed"; return 1; }
+-      [[ -n ${DISPLAY:-} ]] || { REASON="DISPLAY unset"; return 1; }
+-      ;;
+-    *) REASON="unknown backend"; return 1 ;;
++  wtype | wlrctl)
++    have "$1" || {
++      REASON="not installed"; return 1
++    }
++    [[ -n ${WAYLAND_DISPLAY:-} ]] || {
++      REASON="not a Wayland session (WAYLAND_DISPLAY unset)"; return 1
++    }
++    ;;
++  ydotool)
++    have ydotool || {
++      REASON="not installed"; return 1
++    }
++    ;;
++  xdotool)
++    have xdotool || {
++      REASON="not installed"; return 1
++    }
++    [[ -n ${DISPLAY:-} ]] || {
++      REASON="DISPLAY unset"; return 1
++    }
++    ;;
++  *)
++    REASON="unknown backend"; return 1
++    ;;
+   esac
+ }
+ 
+@@ -276,11 +363,13 @@ do_check() {
+     if backend_usable "$b"; then
+       printf '  %-8s ready' "$b"
+       case $b in
+-        wtype|wlrctl) printf ' (compositor support is only verified when typing)' ;;
+-        ydotool)
+-          if [[ -n $YDOTOOL_SOCKET_FOUND ]]; then printf ' (socket: %s)' "$YDOTOOL_SOCKET_FOUND"
+-          else printf ' (no ydotoold socket found; is ydotoold running?)'; fi ;;
+-        xdotool) [[ -n ${WAYLAND_DISPLAY:-} ]] && printf ' (XWayland windows only)' ;;
++      wtype | wlrctl) printf ' (compositor support is only verified when typing)' ;;
++      ydotool)
++        if [[ -n $YDOTOOL_SOCKET_FOUND ]]; then
++          printf ' (socket: %s)' "$YDOTOOL_SOCKET_FOUND"
++        else printf ' (no ydotoold socket found; is ydotoold running?)'; fi
++        ;;
++      xdotool) [[ -n ${WAYLAND_DISPLAY:-} ]] && printf ' (XWayland windows only)' ;;
+       esac
+       printf '\n'
+     else
+@@ -299,7 +388,9 @@ do_check() {
+     "$BACKEND" "$SOURCE" "$DELAY" "${KEY_DELAY:-<tool default>}" "$NEWLINE"
+ }
+ 
+-if (( CHECK )); then do_check; exit 0; fi
++if ((CHECK)); then
++  do_check; exit 0
++fi
+ 
+ # =============================================================================
+ # Text acquisition
+@@ -315,7 +406,9 @@ pick_clipboard_tool() {
+   fi
+   if [[ -n ${WAYLAND_DISPLAY:-} ]]; then order="wl-paste xclip xsel"; else order="xclip xsel wl-paste"; fi
+   for s in $order; do
+-    if have "$s"; then CLIP_TOOL=$s; return; fi
++    if have "$s"; then
++      CLIP_TOOL=$s; return
++    fi
+   done
+   die "no clipboard tool found (install wl-clipboard, xclip or xsel)"
+ }
+@@ -323,40 +416,44 @@ pick_clipboard_tool() {
+ read_clipboard() { # sets TEXT; non-zero status means the tool reported an error (e.g. empty clipboard)
+   local sel=clipboard
+   local -a to=()
+-  (( PRIMARY )) && sel=primary
++  ((PRIMARY)) && sel=primary
+   have timeout && to=(timeout 3)
+   case $CLIP_TOOL in
+-    wl-paste)
+-      local -a flags=(--no-newline)
+-      (( PRIMARY )) && flags+=(--primary)
+-      # '--type text' picks any text MIME type and fails cleanly when the
+-      # clipboard holds an image or other binary data.
+-      TEXT=$("${to[@]}" wl-paste "${flags[@]}" --type text 2>/dev/null)
+-      ;;
+-    xclip) TEXT=$("${to[@]}" xclip -selection "$sel" -o 2>/dev/null) ;;
+-    xsel)  TEXT=$("${to[@]}" xsel --"$sel" --output 2>/dev/null) ;;
++  wl-paste)
++    local -a flags=(--no-newline)
++    ((PRIMARY)) && flags+=(--primary)
++    # '--type text' picks any text MIME type and fails cleanly when the
++    # clipboard holds an image or other binary data.
++    TEXT=$("${to[@]}" wl-paste "${flags[@]}" --type text 2>/dev/null)
++    ;;
++  xclip) TEXT=$("${to[@]}" xclip -selection "$sel" -o 2>/dev/null) ;;
++  xsel) TEXT=$("${to[@]}" xsel --"$sel" --output 2>/dev/null) ;;
+   esac
+ }
+ 
+-if (( HAVE_TEXT )); then
+-  TEXT=$TEXT_ARG; SRC_DESC="--text"
+-elif (( ${#POSITIONAL[@]} )); then
+-  TEXT="${POSITIONAL[*]}"; SRC_DESC="arguments"
++if ((HAVE_TEXT)); then
++  TEXT=$TEXT_ARG
++  SRC_DESC="--text"
++elif ((${#POSITIONAL[@]})); then
++  TEXT="${POSITIONAL[*]}"
++  SRC_DESC="arguments"
+ elif [[ -n $FILE_ARG ]]; then
+   if [[ $FILE_ARG == - ]]; then
+-    TEXT=$(cat); SRC_DESC="stdin"
++    TEXT=$(cat)
++    SRC_DESC="stdin"
+   else
+     [[ -r $FILE_ARG ]] || die "cannot read file: $FILE_ARG"
+-    TEXT=$(<"$FILE_ARG"); SRC_DESC="file"
++    TEXT=$(<"$FILE_ARG")
++    SRC_DESC="file"
+   fi
+ else
+   pick_clipboard_tool
+-  SRC_DESC="clipboard via $CLIP_TOOL$( (( PRIMARY )) && echo ' (primary)')"
++  SRC_DESC="clipboard via $CLIP_TOOL$( ((PRIMARY)) && echo ' (primary)')"
+   read_clipboard || vlog "$CLIP_TOOL reported an error (empty clipboard?)"
+ fi
+ 
+ # Normalise: drop CRs (Windows clipboards) and trailing newlines.
+-(( KEEP_CR )) || TEXT=${TEXT//$'\r'/}
++((KEEP_CR)) || TEXT=${TEXT//$'\r'/}
+ TEXT=${TEXT%"${TEXT##*[!$'\n']}"}
+ 
+ if [[ -z $TEXT ]]; then
+@@ -365,7 +462,7 @@ if [[ -z $TEXT ]]; then
+ fi
+ 
+ CHAR_COUNT=${#TEXT}
+-if (( MAX_LENGTH > 0 && CHAR_COUNT > MAX_LENGTH )); then
++if ((MAX_LENGTH > 0 && CHAR_COUNT > MAX_LENGTH)); then
+   die "refusing to type $CHAR_COUNT characters (limit is $MAX_LENGTH; see --max-length)"
+ fi
+ 
+@@ -381,39 +478,39 @@ if LC_ALL=C grep -q $'[^\t -~]' <<<"$TEXT"; then NON_ASCII=1; fi
+ #   <name>_enter        press Enter
+ # =============================================================================
+ 
+-# shellcheck disable=SC2329  # backend functions are dispatched dynamically by emit()
++# shellcheck disable=SC2317,SC2329  # backend functions are dispatched dynamically by emit()
+ wtype_type() {
+   local -a a=()
+   [[ -n $KEY_DELAY ]] && a=(-d "$KEY_DELAY")
+   printf '%s' "$1" 2>/dev/null | wtype "${a[@]}" - 2>>"$ERRLOG"
+ }
+-# shellcheck disable=SC2329
++# shellcheck disable=SC2317,SC2329
+ wtype_enter() { wtype -k Return 2>>"$ERRLOG"; }
+ 
+ # wlrctl: ASCII only and no delay option. It has no "key" action, so Enter is
+ # sent as a literal newline character. That is best-effort and untested here:
+ # if Enter does nothing with wlrctl, use wtype or ydotool, or --newline native.
+-# shellcheck disable=SC2329
+-wlrctl_type()  { wlrctl keyboard type "$1" 2>>"$ERRLOG"; }
+-# shellcheck disable=SC2329
++# shellcheck disable=SC2317,SC2329
++wlrctl_type() { wlrctl keyboard type "$1" 2>>"$ERRLOG"; }
++# shellcheck disable=SC2317,SC2329
+ wlrctl_enter() { wlrctl keyboard type $'\n' 2>>"$ERRLOG"; }
+ 
+-# shellcheck disable=SC2329
++# shellcheck disable=SC2317,SC2329
+ ydotool_type() {
+   local -a a=()
+   [[ -n $KEY_DELAY ]] && a=(-d "$KEY_DELAY")
+   printf '%s' "$1" 2>/dev/null | ydotool type "${a[@]}" --file - >/dev/null 2>>"$ERRLOG"
+ }
+-# shellcheck disable=SC2329
+-ydotool_enter() { ydotool key 28:1 28:0 >/dev/null 2>>"$ERRLOG"; }   # 28 = KEY_ENTER
++# shellcheck disable=SC2317,SC2329
++ydotool_enter() { ydotool key 28:1 28:0 >/dev/null 2>>"$ERRLOG"; } # 28 = KEY_ENTER
+ 
+-# shellcheck disable=SC2329
++# shellcheck disable=SC2317,SC2329
+ xdotool_type() {
+   local -a a=()
+   [[ -n $KEY_DELAY ]] && a=(--delay "$KEY_DELAY")
+   printf '%s' "$1" 2>/dev/null | xdotool type --clearmodifiers "${a[@]}" --file - 2>>"$ERRLOG"
+ }
+-# shellcheck disable=SC2329
++# shellcheck disable=SC2317,SC2329
+ xdotool_enter() { xdotool key --clearmodifiers Return 2>>"$ERRLOG"; }
+ 
+ # --- choose candidates ---------------------------------------------------------
+@@ -426,38 +523,44 @@ build_candidates() {
+ 
+   if [[ $BACKEND != auto ]]; then
+     backend_usable "$BACKEND" || die "backend '$BACKEND' is unusable: $REASON"
+-    [[ $BACKEND == wlrctl ]] && (( NON_ASCII )) && die "wlrctl only supports ASCII text; use wtype or xdotool"
++    [[ $BACKEND == wlrctl ]] && ((NON_ASCII)) && die "wlrctl only supports ASCII text; use wtype or xdotool"
+     CANDIDATES=("$BACKEND")
+     return
+   fi
+ 
+   for b in $(default_backend_order); do
+-    if ! backend_usable "$b"; then vlog "skipping $b: $REASON"; continue; fi
+-    if (( NON_ASCII )) && [[ $b == wlrctl ]]; then vlog "skipping wlrctl: text is not ASCII"; continue; fi
+-    if (( NON_ASCII )) && [[ $b == ydotool ]]; then lossy=1; continue; fi   # tried last
++    if ! backend_usable "$b"; then
++      vlog "skipping $b: $REASON"; continue
++    fi
++    if ((NON_ASCII)) && [[ $b == wlrctl ]]; then
++      vlog "skipping wlrctl: text is not ASCII"; continue
++    fi
++    if ((NON_ASCII)) && [[ $b == ydotool ]]; then
++      lossy=1; continue
++    fi # tried last
+     CANDIDATES+=("$b")
+   done
+-  (( lossy )) && CANDIDATES+=(ydotool)
++  ((lossy)) && CANDIDATES+=(ydotool)
+ 
+-  (( ${#CANDIDATES[@]} )) || die "no usable typing backend (install wtype, wlrctl, ydotool or xdotool; see --check)"
++  ((${#CANDIDATES[@]})) || die "no usable typing backend (install wtype, wlrctl, ydotool or xdotool; see --check)"
+ }
+ 
+ build_candidates
+ 
+-if (( NON_ASCII )) && [[ ${CANDIDATES[0]} == ydotool ]]; then
++if ((NON_ASCII)) && [[ ${CANDIDATES[0]} == ydotool ]]; then
+   err "warning: text has non-ASCII characters; ydotool assumes a US layout and may drop or garble them"
+ fi
+ [[ -n $KEY_DELAY && ${CANDIDATES[0]} == wlrctl ]] && vlog "wlrctl has no key-delay option; --key-delay ignored"
+ 
+ # --- dry run ---------------------------------------------------------------------
+-if (( DRY_RUN )); then
++if ((DRY_RUN)); then
+   printf 'source     : %s\n' "$SRC_DESC"
+-  printf 'size       : %d characters, %d lines%s\n' "$CHAR_COUNT" "$LINE_COUNT" "$( (( NON_ASCII )) && echo ', non-ASCII' )"
++  printf 'size       : %d characters, %d lines%s\n' "$CHAR_COUNT" "$LINE_COUNT" "$( ((NON_ASCII)) && echo ', non-ASCII')"
+   printf 'backends   : %s\n' "${CANDIDATES[*]}"
+   printf 'newline    : %s\n' "$NEWLINE"
+   printf 'delay      : %ss before typing, key delay %s, pause %s ms every %s line(s)\n' \
+     "$DELAY" "${KEY_DELAY:-default}" "$PAUSE_MS" "$BATCH_LINES"
+-  printf 'press Enter: %s\n' "$( (( ENTER )) && echo yes || echo no )"
++  printf 'press Enter: %s\n' "$( ((ENTER)) && echo yes || echo no)"
+   exit 0
+ fi
+ 
+@@ -474,10 +577,15 @@ trap '[[ $ERRLOG == /dev/null ]] || rm -f "$ERRLOG"' EXIT
+ # every candidate is tried in order; afterwards the working one is reused.
+ emit() {
+   local kind=$1 b; shift
+-  if [[ -n $ACTIVE ]]; then "${ACTIVE}_$kind" "$@"; return; fi
++  if [[ -n $ACTIVE ]]; then
++    "${ACTIVE}_$kind" "$@"; return
++  fi
+   for b in "${CANDIDATES[@]}"; do
+     vlog "trying $b"
+-    if "${b}_$kind" "$@"; then ACTIVE=$b; vlog "using $b"; return 0; fi
++    if "${b}_$kind" "$@"; then
++      ACTIVE=$b
++      vlog "using $b"; return 0
++    fi
+     vlog "$b failed"
+   done
+   return 1
+@@ -486,12 +594,12 @@ emit() {
+ # --- typing strategies -------------------------------------------------------------
+ type_split() { # one line at a time, Enter pressed in between
+   local i n=${BATCH_LINES:-0}
+-  (( n > 0 )) || n=1
+-  for (( i = 0; i < LINE_COUNT; i++ )); do
++  ((n > 0)) || n=1
++  for ((i = 0; i < LINE_COUNT; i++)); do
+     if [[ -n ${TEXT_LINES[i]} ]]; then emit type "${TEXT_LINES[i]}" || return 1; fi
+-    if (( i < LINE_COUNT - 1 )); then
++    if ((i < LINE_COUNT - 1)); then
+       emit enter || return 1
+-      (( PAUSE_MS > 0 && (i + 1) % n == 0 )) && ms_sleep "$PAUSE_MS"
++      ((PAUSE_MS > 0 && (i + 1) % n == 0)) && ms_sleep "$PAUSE_MS"
+     fi
+   done
+   return 0
+@@ -499,17 +607,20 @@ type_split() { # one line at a time, Enter pressed in between
+ 
+ type_native() { # text (with embedded newlines) goes to the tool unchanged, optionally in batches
+   local i=0 j end batch n=${BATCH_LINES:-0}
+-  if (( n <= 0 )); then emit type "$TEXT"; return; fi
+-  while (( i < LINE_COUNT )); do
+-    end=$(( i + n )); (( end > LINE_COUNT )) && end=$LINE_COUNT
++  if ((n <= 0)); then
++    emit type "$TEXT"; return
++  fi
++  while ((i < LINE_COUNT)); do
++    end=$((i + n))
++    ((end > LINE_COUNT)) && end=$LINE_COUNT
+     batch=""
+-    for (( j = i; j < end; j++ )); do
+-      (( j > i )) && batch+=$'\n'
++    for ((j = i; j < end; j++)); do
++      ((j > i)) && batch+=$'\n'
+       batch+=${TEXT_LINES[j]}
+     done
+-    (( end < LINE_COUNT )) && batch+=$'\n'
++    ((end < LINE_COUNT)) && batch+=$'\n'
+     if [[ -n $batch ]]; then emit type "$batch" || return 1; fi
+-    (( PAUSE_MS > 0 && end < LINE_COUNT )) && ms_sleep "$PAUSE_MS"
++    ((PAUSE_MS > 0 && end < LINE_COUNT)) && ms_sleep "$PAUSE_MS"
+     i=$end
+   done
+   return 0
+@@ -522,9 +633,12 @@ sleep "$DELAY"
+ 
+ if [[ $NEWLINE == native ]]; then type_native; else type_split; fi
+ rc=$?
+-if (( rc == 0 && ENTER )); then emit enter; rc=$?; fi
++if ((rc == 0 && ENTER)); then
++  emit enter
++  rc=$?
++fi
+ 
+-if (( rc != 0 )); then
++if ((rc != 0)); then
+   [[ -s $ERRLOG ]] && sed 's/^/  /' "$ERRLOG" >&2
+   die "typing failed (tried: ${CANDIDATES[*]}); run '$PROG --check' to diagnose"
+ fi
+diff --git a/home/dot_local/bin/local/executable_capture-elantech-diagnostics b/home/dot_local/bin/local/executable_capture-elantech-diagnostics
+index e0bbb1d..df78b02 100644
+--- a/home/dot_local/bin/local/executable_capture-elantech-diagnostics
++++ b/home/dot_local/bin/local/executable_capture-elantech-diagnostics
+@@ -8,11 +8,12 @@ out_dir="$state_dir/$timestamp"
+ mkdir -p "$out_dir"
+ 
+ capture() {
+-    local file="$1"
+-    shift
+-    "$@" >"$out_dir/$file" 2>&1 || true
++  local file="$1"
++  shift
++  "$@" >"$out_dir/$file" 2>&1 || true
+ }
+ 
++# shellcheck disable=SC2016
+ capture system.txt bash -c '
+     echo "Captured: $(date --iso-8601=seconds)"
+     echo
+@@ -28,6 +29,7 @@ capture system.txt bash -c '
+ capture kernel-journal.txt journalctl -k -b -o short-monotonic --no-pager
+ capture touchpad-kernel-log.txt bash -c "journalctl -k -b -o short-monotonic --no-pager | grep -i -C 12 -E 'psmouse|elantech|i8042|serio|touchpad|trackpoint' || true"
+ capture input-devices.txt cat /proc/bus/input/devices
++# shellcheck disable=SC2016
+ capture input-sysfs.txt bash -c '
+     for f in /sys/class/input/event*/device/name; do
+         printf "%s: " "${f%/name}"
+@@ -35,6 +37,7 @@ capture input-sysfs.txt bash -c '
+         printf "\n"
+     done
+ '
++# shellcheck disable=SC2016
+ capture psmouse.txt bash -c '
+     modinfo psmouse
+     echo
+@@ -43,7 +46,7 @@ capture psmouse.txt bash -c '
+ capture libinput.txt libinput list-devices
+ 
+ if command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
+-    capture libinput-root.txt sudo libinput list-devices
++  capture libinput-root.txt sudo libinput list-devices
+ fi
+ 
+ printf 'Saved ELAN diagnostics to %s\n' "$out_dir"
+diff --git a/home/dot_local/bin/local/executable_odiff-compare b/home/dot_local/bin/local/executable_odiff-compare
+index 1e7056f..8bf85e1 100644
+--- a/home/dot_local/bin/local/executable_odiff-compare
++++ b/home/dot_local/bin/local/executable_odiff-compare
+@@ -34,32 +34,52 @@ usage() { sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
+ 
+ # ---------- UI helpers ----------
+ notify() { # notify <critical|normal> <title> <body>
+-    local urgency="$1" title="$2" body="$3"
+-    if [ -t 1 ]; then printf '%s\n%s\n' "$title" "$body"; fi
+-    if command -v notify-send >/dev/null 2>&1; then
+-        notify-send -u "$urgency" -i image-x-generic "$title" "$body"
+-    elif command -v zenity >/dev/null 2>&1; then
+-        zenity --info --title="$title" --text="$body" 2>/dev/null
+-    elif [ ! -t 1 ]; then
+-        # no GUI notifier available and not on a terminal: don't fail silently
+-        printf '%s\n%s\n' "$title" "$body" >&2
+-    fi
++  local urgency="$1" title="$2" body="$3"
++  if [ -t 1 ]; then printf '%s\n%s\n' "$title" "$body"; fi
++  if command -v notify-send >/dev/null 2>&1; then
++    notify-send -u "$urgency" -i image-x-generic "$title" "$body"
++  elif command -v zenity >/dev/null 2>&1; then
++    zenity --info --title="$title" --text="$body" 2>/dev/null
++  elif [ ! -t 1 ]; then
++    # no GUI notifier available and not on a terminal: don't fail silently
++    printf '%s\n%s\n' "$title" "$body" >&2
++  fi
++}
++die() {
++  notify critical "$NAME" "$1"; exit 1
+ }
+-die() { notify critical "$NAME" "$1"; exit 1; }
+ 
+ # ---------- arguments ----------
+ while [ $# -gt 0 ]; do
+-    case "$1" in
+-        -t|--threshold) [ $# -ge 2 ] || die "Missing value for $1"; threshold="$2"; shift 2 ;;
+-        --threshold=*)  threshold="${1#*=}"; shift ;;
+-        --no-aa)        antialiasing=0; shift ;;
+-        --save)         save_beside=1; shift ;;
+-        --no-open)      open_diff=0; shift ;;
+-        -h|--help)      usage; exit 0 ;;
+-        --)             shift; files+=("$@"); break ;;
+-        -*)             die "Unknown option: $1" ;;
+-        *)              files+=("$1"); shift ;;
+-    esac
++  case "$1" in
++  -t | --threshold)
++    [ $# -ge 2 ] || die "Missing value for $1"
++    threshold="$2"; shift 2
++    ;;
++  --threshold=*)
++    threshold="${1#*=}"; shift
++    ;;
++  --no-aa)
++    antialiasing=0; shift
++    ;;
++  --save)
++    save_beside=1; shift
++    ;;
++  --no-open)
++    open_diff=0; shift
++    ;;
++  -h | --help)
++    usage; exit 0
++    ;;
++  --)
++    shift
++    files+=("$@"); break
++    ;;
++  -*) die "Unknown option: $1" ;;
++  *)
++    files+=("$1"); shift
++    ;;
++  esac
+ done
+ 
+ [ "${#files[@]}" -eq 2 ] || die "Select exactly 2 images to compare (got ${#files[@]})."
+@@ -70,45 +90,53 @@ comp="${files[1]}"
+ 
+ # ---------- locate odiff ----------
+ find_odiff() {
+-    local c
+-    if [ -n "${ODIFF_BIN:-}" ]; then
+-        [ -x "$ODIFF_BIN" ] && { printf '%s\n' "$ODIFF_BIN"; return 0; }
+-        return 1
+-    fi
+-    for c in odiff odiff-linux-x64; do
+-        command -v "$c" 2>/dev/null && return 0
+-    done
+-    for c in \
+-        "$HOME/.local/bin/odiff" \
+-        "$HOME/.local/bin/odiff-linux-x64" \
+-        "$HOME/.local/bin/local/odiff" \
+-        "$HOME/.local/bin/local/odiff-linux-x64" \
+-        "$HOME/.local/share/odiff/odiff" \
+-        "$HOME/.local/share/odiff/odiff-linux-x64" \
+-        "$HOME/node_modules/@odiff/linux-x64/odiff" \
+-        "$HOME/.local/share/odiff/node_modules/@odiff/linux-x64/odiff" \
+-        /usr/local/bin/odiff /usr/local/bin/odiff-linux-x64 \
+-        /opt/odiff/odiff /opt/odiff/odiff-linux-x64; do
+-        [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
+-    done
++  local c
++  if [ -n "${ODIFF_BIN:-}" ]; then
++    [ -x "$ODIFF_BIN" ] && {
++      printf '%s\n' "$ODIFF_BIN"; return 0
++    }
+     return 1
++  fi
++  for c in odiff odiff-linux-x64; do
++    command -v "$c" 2>/dev/null && return 0
++  done
++  for c in \
++    "$HOME/.local/bin/odiff" \
++    "$HOME/.local/bin/odiff-linux-x64" \
++    "$HOME/.local/bin/local/odiff" \
++    "$HOME/.local/bin/local/odiff-linux-x64" \
++    "$HOME/.local/share/odiff/odiff" \
++    "$HOME/.local/share/odiff/odiff-linux-x64" \
++    "$HOME/node_modules/@odiff/linux-x64/odiff" \
++    "$HOME/.local/share/odiff/node_modules/@odiff/linux-x64/odiff" \
++    /usr/local/bin/odiff /usr/local/bin/odiff-linux-x64 \
++    /opt/odiff/odiff /opt/odiff/odiff-linux-x64; do
++    [ -x "$c" ] && {
++      printf '%s\n' "$c"; return 0
++    }
++  done
++  return 1
+ }
+ 
+ ODIFF="$(find_odiff)" || die "odiff not found. Put 'odiff' or 'odiff-linux-x64' in your PATH (or set ODIFF_BIN). Install: npm i -g odiff-bin, or download from github.com/dmtrKovalenko/odiff/releases"
+ 
+ # ---------- output location ----------
+-stem() { local n; n="$(basename -- "$1")"; printf '%s' "${n%.*}"; }
++stem() {
++  local n
++  n="$(basename -- "$1")"
++  printf '%s' "${n%.*}"
++}
+ diff_name="$(stem "$base")__vs__$(stem "$comp").diff.png"
+ 
+ if [ "$save_beside" -eq 1 ]; then
+-    diff_out="$(dirname -- "$base")/$diff_name"
++  diff_out="$(dirname -- "$base")/$diff_name"
+ else
+-    tmp_root="${XDG_RUNTIME_DIR:-/tmp}/odiff-compare"
+-    mkdir -p "$tmp_root"
+-    # tidy up old diffs (older than a day)
+-    find "$tmp_root" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} + 2>/dev/null
+-    diff_dir="$(mktemp -d "$tmp_root/XXXXXX")"
+-    diff_out="$diff_dir/$diff_name"
++  tmp_root="${XDG_RUNTIME_DIR:-/tmp}/odiff-compare"
++  mkdir -p "$tmp_root"
++  # tidy up old diffs (older than a day)
++  find "$tmp_root" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} + 2>/dev/null
++  diff_dir="$(mktemp -d "$tmp_root/XXXXXX")"
++  diff_out="$diff_dir/$diff_name"
+ fi
+ 
+ # ---------- build the odiff command ----------
+@@ -118,15 +146,15 @@ has_flag() { grep -q -- "$1" <<<"$help_text"; }
+ 
+ cmd=("$ODIFF" "$base" "$comp" "$diff_out" --threshold "$threshold")
+ if [ "$antialiasing" -eq 1 ] && has_flag '--antialiasing'; then
+-    cmd+=(--antialiasing)
++  cmd+=(--antialiasing)
+ fi
+ # Report a size mismatch (exit 21) instead of a meaningless pixel diff.
+ if has_flag '--fail-on-layout'; then
+-    cmd+=(--fail-on-layout)
++  cmd+=(--fail-on-layout)
+ fi
+ if [ -n "${ODIFF_EXTRA_ARGS:-}" ]; then
+-    # shellcheck disable=SC2206  # intentional word splitting
+-    cmd+=($ODIFF_EXTRA_ARGS)
++  # shellcheck disable=SC2206  # intentional word splitting
++  cmd+=($ODIFF_EXTRA_ARGS)
+ fi
+ 
+ # ---------- run ----------
+@@ -139,30 +167,30 @@ b="$(basename -- "$base")"
+ c="$(basename -- "$comp")"
+ 
+ case "$rc" in
+-    0)
+-        notify normal "Images are identical" "$b  =  $c"
+-        # No diff image is written for identical images.
+-        ;;
+-    21)
+-        notify critical "Different dimensions" "$b and $c have different layouts, so no pixel comparison was made."
+-        ;;
+-    22)
+-        body="$b  ≠  $c"
+-        [ -n "$summary" ] && body="$body"$'\n'"$summary"
+-        if [ -f "$diff_out" ]; then
+-            body="$body"$'\n'"Diff: $diff_out"
+-        fi
+-        notify critical "Images differ" "$body"
+-        if [ "$open_diff" -eq 1 ] && [ -f "$diff_out" ]; then
+-            viewer="${ODIFF_VIEWER:-xdg-open}"
+-            if command -v "$viewer" >/dev/null 2>&1; then
+-                setsid -f "$viewer" "$diff_out" >/dev/null 2>&1
+-            fi
+-        fi
+-        ;;
+-    *)
+-        notify critical "odiff failed (exit $rc)" "${summary:-No output from odiff.}"
+-        ;;
++0)
++  notify normal "Images are identical" "$b  =  $c"
++  # No diff image is written for identical images.
++  ;;
++21)
++  notify critical "Different dimensions" "$b and $c have different layouts, so no pixel comparison was made."
++  ;;
++22)
++  body="$b  ≠  $c"
++  [ -n "$summary" ] && body="$body"$'\n'"$summary"
++  if [ -f "$diff_out" ]; then
++    body="$body"$'\n'"Diff: $diff_out"
++  fi
++  notify critical "Images differ" "$body"
++  if [ "$open_diff" -eq 1 ] && [ -f "$diff_out" ]; then
++    viewer="${ODIFF_VIEWER:-xdg-open}"
++    if command -v "$viewer" >/dev/null 2>&1; then
++      setsid -f "$viewer" "$diff_out" >/dev/null 2>&1
++    fi
++  fi
++  ;;
++*)
++  notify critical "odiff failed (exit $rc)" "${summary:-No output from odiff.}"
++  ;;
+ esac
+ 
+ exit "$rc"
