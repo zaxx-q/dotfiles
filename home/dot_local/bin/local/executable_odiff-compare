@@ -1,0 +1,168 @@
+#!/usr/bin/env bash
+# odiff-compare — compare two images pixel-by-pixel with odiff.
+# Meant for a Thunar custom action (select exactly 2 images), but works from a terminal too.
+#
+# Usage:
+#   odiff-compare [options] BASE_IMAGE COMPARE_IMAGE
+#
+# Options:
+#   -t, --threshold N     colour-difference threshold, 0..1 (default 0.1, lower = stricter)
+#       --no-aa           count antialiased pixels as differences (default: ignore them)
+#       --save            save the diff PNG beside BASE_IMAGE instead of a temp dir
+#       --no-open         don't open the diff image afterwards
+#   -h, --help            show this help
+#
+# Environment overrides:
+#   ODIFF_BIN         full path to the odiff binary (otherwise auto-detected)
+#   ODIFF_THRESHOLD   default threshold
+#   ODIFF_VIEWER      program used to open the diff image (default: xdg-open)
+#   ODIFF_EXTRA_ARGS  extra flags passed straight to odiff, e.g. "--diff-color=#00ff00"
+#
+# odiff exit codes: 0 = identical, 21 = different dimensions, 22 = pixel differences.
+# (21 only occurs because this script passes --fail-on-layout.)
+
+set -u
+
+NAME="odiff-compare"
+threshold="${ODIFF_THRESHOLD:-0.1}"
+antialiasing=1
+save_beside=0
+open_diff=1
+files=()
+
+usage() { sed -n '2,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
+
+# ---------- UI helpers ----------
+notify() { # notify <critical|normal> <title> <body>
+    local urgency="$1" title="$2" body="$3"
+    if [ -t 1 ]; then printf '%s\n%s\n' "$title" "$body"; fi
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -u "$urgency" -i image-x-generic "$title" "$body"
+    elif command -v zenity >/dev/null 2>&1; then
+        zenity --info --title="$title" --text="$body" 2>/dev/null
+    elif [ ! -t 1 ]; then
+        # no GUI notifier available and not on a terminal: don't fail silently
+        printf '%s\n%s\n' "$title" "$body" >&2
+    fi
+}
+die() { notify critical "$NAME" "$1"; exit 1; }
+
+# ---------- arguments ----------
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -t|--threshold) [ $# -ge 2 ] || die "Missing value for $1"; threshold="$2"; shift 2 ;;
+        --threshold=*)  threshold="${1#*=}"; shift ;;
+        --no-aa)        antialiasing=0; shift ;;
+        --save)         save_beside=1; shift ;;
+        --no-open)      open_diff=0; shift ;;
+        -h|--help)      usage; exit 0 ;;
+        --)             shift; files+=("$@"); break ;;
+        -*)             die "Unknown option: $1" ;;
+        *)              files+=("$1"); shift ;;
+    esac
+done
+
+[ "${#files[@]}" -eq 2 ] || die "Select exactly 2 images to compare (got ${#files[@]})."
+base="${files[0]}"
+comp="${files[1]}"
+[ -f "$base" ] || die "Not a file: $base"
+[ -f "$comp" ] || die "Not a file: $comp"
+
+# ---------- locate odiff ----------
+find_odiff() {
+    local c
+    if [ -n "${ODIFF_BIN:-}" ]; then
+        [ -x "$ODIFF_BIN" ] && { printf '%s\n' "$ODIFF_BIN"; return 0; }
+        return 1
+    fi
+    for c in odiff odiff-linux-x64; do
+        command -v "$c" 2>/dev/null && return 0
+    done
+    for c in \
+        "$HOME/.local/bin/odiff" \
+        "$HOME/.local/bin/odiff-linux-x64" \
+        "$HOME/.local/bin/local/odiff" \
+        "$HOME/.local/bin/local/odiff-linux-x64" \
+        "$HOME/.local/share/odiff/odiff" \
+        "$HOME/.local/share/odiff/odiff-linux-x64" \
+        "$HOME/node_modules/@odiff/linux-x64/odiff" \
+        "$HOME/.local/share/odiff/node_modules/@odiff/linux-x64/odiff" \
+        /usr/local/bin/odiff /usr/local/bin/odiff-linux-x64 \
+        /opt/odiff/odiff /opt/odiff/odiff-linux-x64; do
+        [ -x "$c" ] && { printf '%s\n' "$c"; return 0; }
+    done
+    return 1
+}
+
+ODIFF="$(find_odiff)" || die "odiff not found. Put 'odiff' or 'odiff-linux-x64' in your PATH (or set ODIFF_BIN). Install: npm i -g odiff-bin, or download from github.com/dmtrKovalenko/odiff/releases"
+
+# ---------- output location ----------
+stem() { local n; n="$(basename -- "$1")"; printf '%s' "${n%.*}"; }
+diff_name="$(stem "$base")__vs__$(stem "$comp").diff.png"
+
+if [ "$save_beside" -eq 1 ]; then
+    diff_out="$(dirname -- "$base")/$diff_name"
+else
+    tmp_root="${XDG_RUNTIME_DIR:-/tmp}/odiff-compare"
+    mkdir -p "$tmp_root"
+    # tidy up old diffs (older than a day)
+    find "$tmp_root" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} + 2>/dev/null
+    diff_dir="$(mktemp -d "$tmp_root/XXXXXX")"
+    diff_out="$diff_dir/$diff_name"
+fi
+
+# ---------- build the odiff command ----------
+# Only pass optional flags if this odiff build advertises them.
+help_text="$("$ODIFF" --help 2>&1 || true)"
+has_flag() { grep -q -- "$1" <<<"$help_text"; }
+
+cmd=("$ODIFF" "$base" "$comp" "$diff_out" --threshold "$threshold")
+if [ "$antialiasing" -eq 1 ] && has_flag '--antialiasing'; then
+    cmd+=(--antialiasing)
+fi
+# Report a size mismatch (exit 21) instead of a meaningless pixel diff.
+if has_flag '--fail-on-layout'; then
+    cmd+=(--fail-on-layout)
+fi
+if [ -n "${ODIFF_EXTRA_ARGS:-}" ]; then
+    # shellcheck disable=SC2206  # intentional word splitting
+    cmd+=($ODIFF_EXTRA_ARGS)
+fi
+
+# ---------- run ----------
+raw="$("${cmd[@]}" 2>&1)"
+rc=$?
+# strip ANSI colours and keep odiff's own summary text
+summary="$(printf '%s' "$raw" | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | sed '/^[[:space:]]*$/d' | head -n 5)"
+
+b="$(basename -- "$base")"
+c="$(basename -- "$comp")"
+
+case "$rc" in
+    0)
+        notify normal "Images are identical" "$b  =  $c"
+        # No diff image is written for identical images.
+        ;;
+    21)
+        notify critical "Different dimensions" "$b and $c have different layouts, so no pixel comparison was made."
+        ;;
+    22)
+        body="$b  ≠  $c"
+        [ -n "$summary" ] && body="$body"$'\n'"$summary"
+        if [ -f "$diff_out" ]; then
+            body="$body"$'\n'"Diff: $diff_out"
+        fi
+        notify critical "Images differ" "$body"
+        if [ "$open_diff" -eq 1 ] && [ -f "$diff_out" ]; then
+            viewer="${ODIFF_VIEWER:-xdg-open}"
+            if command -v "$viewer" >/dev/null 2>&1; then
+                setsid -f "$viewer" "$diff_out" >/dev/null 2>&1
+            fi
+        fi
+        ;;
+    *)
+        notify critical "odiff failed (exit $rc)" "${summary:-No output from odiff.}"
+        ;;
+esac
+
+exit "$rc"
