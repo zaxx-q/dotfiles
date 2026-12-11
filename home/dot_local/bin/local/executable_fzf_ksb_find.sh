@@ -55,6 +55,7 @@ label_str="$FZF_STDIN_SOURCE:$KITTY_WINDOW_ID"
 #
 # Preview scroll: +{n}+1/2 scrolls the preview so the highlighted line
 # (1-indexed) is centered vertically in the preview window.
+# shellcheck disable=SC2016 # fzf evaluates these expressions after the shell passes them through.
 selected=$(fzf \
         --ansi --no-sort --exact --tac \
         --query '' \
