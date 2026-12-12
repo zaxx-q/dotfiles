@@ -2,9 +2,9 @@
 ;;
 ;; CapsLock: tap → Esc, hold → Meta (Super)
 ;; Japanese keyboard ergonomic remappings
-;; Muhenkan held → nav layer (vim-style hjkl, u/m = page up/down)
+;; Muhenkan held → nav layer (vim-style hjkl, u/d = page up/down)
 ;; CapsLock + Muhenkan held together, either order → pointer layer
-;;   (hjkl move, u/m scroll, f/d/s left/middle/right click, a slow)
+;;   (hjkl move, u/d scroll, f/e/s left/middle/right click, a slow)
 
 (defcfg
   process-unmapped-keys yes
@@ -24,8 +24,8 @@
   katakanahiragana
   ¥
   ro
-  a  h  j  k  l  ;  u  d  c  m
-  f  s
+  a  h  j  k  l  ;  u  d  c
+  f  s  e
 )
 
 (defalias
@@ -114,8 +114,8 @@
                 ;;   For a real Menu key: set niri xkb options to "compose:rwin", then use `rmet` on yen and `menu` here.
   menu          ;; yen → compose (KEY_COMPOSE, aliased as <MENU> in XKB)
   lsft          ;; ro → shift
-  a  h  j  k  l  ;  u  d  c  m
-  f  s
+  a  h  j  k  l  ;  u  d  c
+  f  s  e
 )
 
 (deflayer nav
@@ -127,8 +127,8 @@
   _
   _
   _
-  home  left  down  up  right  end  pgup  _  @capsw  pgdn
-  _  _
+  home  left  down  up  right  end  pgup  pgdn  @capsw
+  _  _  _
 )
 
 ;; Active only while CapsLock is held. Its one job: Muhenkan pressed now = pointer layer.
@@ -141,13 +141,13 @@
   _
   _
   _
-  _  _  _  _  _  _  _  _  _  _
-  _  _
+  _  _  _  _  _  _  _  _  _
+  _  _  _
 )
 
 ;; Pointer layer (CapsLock + Muhenkan). Right hand moves and scrolls, left hand clicks.
-;;   h j k l = move   u / m = scroll up / down   a = slow
-;;   f = left click (hold to drag)   d = middle click   s = right click
+;;   h j k l = move   u / d = scroll up / down   a = slow
+;;   f = left click (hold to drag)   e = middle click   s = right click
 ;;   (index / middle / ring finger = left / middle / right button, like a real mouse)
 (deflayer pointer
   _
@@ -158,6 +158,6 @@
   _
   _
   _
-  @slo  @ml  @md  @mu  @mr  _  @wu  mmid  _  @wd
-  mlft  mrgt
+  @slo  @ml  @md  @mu  @mr  _  @wu  @wd  _
+  mlft  mrgt  mmid
 )
