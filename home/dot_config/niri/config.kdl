@@ -587,6 +587,10 @@ binds {
     // Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
     Ctrl+Alt+A        hotkey-overlay-title="AI Prompt Bridge: audio" { spawn "AIPromptBridge" "--trigger" "audio"; }
     // Ctrl+Alt+T        hotkey-overlay-title="AI Prompt Bridge: text to speech" { spawn "AIPromptBridge" "--trigger" "tts"; }
+    Mod+Alt+V       repeat=false hotkey-overlay-title="Type text in clipboard" { spawn "autotype" "-d" "3"; }
+
+    // types the PRIMARY selection (whatever text is currently highlighted)
+    Mod+Shift+V         repeat=false hotkey-overlay-title="Type whatever selected text" { spawn "autotype" "-P" "-d" "3"; }
 
     // #"Screenshots & Capture"
     // Mod+S             hotkey-overlay-title="Screenshot (region)" { spawn "dfr-screenshot" "region"; }
