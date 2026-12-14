@@ -50,6 +50,7 @@
 {{- if $guiEligible -}}
 {{-   $gui = promptBoolOnce . "gui" "Set up the niri desktop environment and GUI apps" true -}}
 {{- end -}}
+{{- $secrets := promptBoolOnce . "secrets" "Decrypt personal keys and private files (requires age passphrase)" false -}}
 
 {{- /* Start from what's in [data] now, so overrides survive, then set what init owns. */ -}}
 {{- $data := dict -}}
@@ -65,12 +66,14 @@
 {{- $_ := set $data "wsl" $wsl -}}
 {{- $_ := set $data "container" $container -}}
 {{- $_ := set $data "gui" $gui -}}
+{{- $_ := set $data "secrets" $secrets -}}
 
 {{- /*
   `chezmoi re-add` skips the files of .chezmoidata/keep.yaml and `chezmoi add`
   would break them, these hooks (.system/keep-readd.sh) deal with both.
 */ -}}
 {{- $hook := dict "command" "bash" "args" (list (printf "%s/.system/keep-readd.sh" .chezmoi.sourceDir)) -}}
+{{- $syncIgnoreHook := dict "command" "bash" "args" (list (printf "%s/.system/sync-encrypted-ignore.sh" .chezmoi.sourceDir)) -}}
 
 {{- /*
   `chezmoi diff` leaves out scripts and pages with delta (git-delta is in the
@@ -81,7 +84,7 @@
 {{- $diffHook := dict "command" "bash" "args" (list (printf "%s/.system/system-diff.sh" .chezmoi.sourceDir)) -}}
 {{- $diff := dict "exclude" (list "scripts") "pager" "delta" -}}
 
-{{- $hooks := dict "re-add" (dict "post" $hook) "add" (dict "pre" $hook) "diff" (dict "post" $diffHook) -}}
+{{- $hooks := dict "re-add" (dict "post" $hook) "add" (dict "pre" $hook "post" $syncIgnoreHook) "chattr" (dict "post" $syncIgnoreHook) "diff" (dict "post" $diffHook) -}}
 
 {{- /*
   `chezmoi merge` uses vimdiff by default, VS Code here, the recipe of
@@ -106,4 +109,8 @@
 #
 #   [data.packages.fedora]
 #     cli_extras = ["keyd", "trans", "earlyoom"]
+{{- if $secrets }}
+{{-   $age := dict "identity" "~/.config/chezmoi/key.txt" "recipient" "age1wv4jhn9keccge58gaa35fkpmty7sf5hlldv7srrwcu423cmwsg0qk7g6hw" }}
+{{ dict "encryption" "age" "age" $age | toToml }}
+{{- end }}
 {{ dict "data" $data "diff" $diff "hooks" $hooks "merge" $merge | toToml }}

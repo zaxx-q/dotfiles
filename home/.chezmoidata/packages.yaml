@@ -150,7 +150,6 @@ packages:
       - firefox
       - grim
       - kdenlive
-      - keepassxc
       - libreoffice
       - mako
       - qt6-qtmultimedia

@@ -197,6 +197,40 @@ chezmoi:check() {
     fi
   done <<<"${keep_entries}"
 
+  # Verify every encrypted_*.age target in home/ is ignored (both with and
+  # without .age) when secrets = false, and NOT ignored when secrets = true.
+  local ignore_nosecrets ignore_secrets enc_file enc_rel enc_target_age enc_target_plain matched_plain matched_age
+  ignore_nosecrets="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" --override-data '{"secrets":false}' execute-template <home/.chezmoiignore)"
+  ignore_secrets="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" --override-data '{"secrets":true}' execute-template <home/.chezmoiignore)"
+
+  while IFS= read -r -d '' enc_file; do
+    enc_target_age="$(chezmoi --source "${repo}" --config "${tmp}/fedora-gui.toml" target-path "${enc_file}")"
+    enc_rel="${enc_target_age#"${HOME}/"}"
+    enc_target_plain="${enc_rel%.age}"
+    enc_target_age="${enc_target_plain}.age"
+
+    matched_plain=0
+    matched_age=0
+    while IFS= read -r line; do
+      [ -z "${line}" ] || [[ "${line}" == \#* ]] && continue
+      [ "${line}" == "${enc_target_plain}" ] && matched_plain=1
+      [ "${line}" == "${enc_target_age}" ] && matched_age=1
+    done <<<"${ignore_nosecrets}"
+
+    if [ "${matched_plain}" == "0" ] || [ "${matched_age}" == "0" ]; then
+      echo "Encrypted file '${enc_file}' missing '${enc_target_plain}' and/or '${enc_target_age}' in {{ if not .secrets }} section of home/.chezmoiignore" >&2
+      failed=1
+    fi
+
+    while IFS= read -r line; do
+      [ -z "${line}" ] || [[ "${line}" == \#* ]] && continue
+      if [ "${line}" == "${enc_target_plain}" ] || [ "${line}" == "${enc_target_age}" ]; then
+        echo "Encrypted target '${line}' is ignored even when secrets = true in home/.chezmoiignore" >&2
+        failed=1
+      fi
+    done <<<"${ignore_secrets}"
+  done < <(find home -type f -name '*encrypted_*.age' ! -path 'home/.system/*' -print0)
+
   [ "${failed}" == "0" ] || return 1
   echo "All scripts render and pass for ${#profiles[@]} profiles"
 }
@@ -348,6 +382,19 @@ sys:add() {
   done
 
   echo "Installed by 'chezmoi apply' from now on, on the machines where it differs."
+}
+
+secret:add() {
+  # Encrypt and mark one or more home files private in chezmoi.
+  # The post hooks in home/.chezmoi.toml.tmpl keep home/.chezmoiignore in sync.
+  #
+  #   ./run secret:add ~/.config/foo/secret.conf
+  if [ "${#}" -eq 0 ]; then
+    echo "Usage: ./run secret:add <path>..." >&2
+    return 1
+  fi
+
+  chezmoi add --encrypt "${@}" && chezmoi chattr +private "${@}"
 }
 
 sys:diff() {

@@ -80,6 +80,8 @@
 .config/zsh/.aliases.local
 .config/yazi/flavors
 .config/Thunar/renamerrc
+.ssh/known_hosts.old
+.local/state/noctalia/plugins/data/dunarand/bookmarks/data.json.lock
 
 # OBS Studio: logs, profiler data, and crash dumps
 .config/obs-studio/logs
@@ -101,6 +103,26 @@
 .config/obs-studio/plugin_config/obs-websocket
 .config/obs-studio/plugin_config/rtmp-services
 .config/obs-studio/plugin_config/obs-browser
+
+{{- /* 5. Encrypted targets (ignored when secrets = false so chezmoi diff
+       and CI never fail on .age files without an age identity).
+       Auto-synced by .system/sync-encrypted-ignore.sh on `add` / `chattr`. */ -}}
+{{ if not .secrets }}
+# BEGIN AUTO-ENCRYPTED (managed by .system/sync-encrypted-ignore.sh)
+.config/gh/hosts.yml
+.config/gh/hosts.yml.age
+.config/rclone/rclone.conf
+.config/rclone/rclone.conf.age
+.local/state/noctalia/plugins/data/dunarand/bookmarks/data.json
+.local/state/noctalia/plugins/data/dunarand/bookmarks/data.json.age
+.ssh/config
+.ssh/config.age
+.ssh/id_ed25519
+.ssh/id_ed25519.age
+.ssh/id_ed25519.pub
+.ssh/id_ed25519.pub.age
+# END AUTO-ENCRYPTED
+{{ end }}
 
 {{- /* 4. Externals (managed by .chezmoiexternal.toml.tmpl). Only ignored during
        `chezmoi add` so `chezmoi apply` still downloads/updates them, while

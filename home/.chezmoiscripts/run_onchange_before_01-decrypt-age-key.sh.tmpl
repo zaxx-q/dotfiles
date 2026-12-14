@@ -1,0 +1,24 @@
+{{- if and (ne .distro "unsupported") .secrets -}}
+#!/usr/bin/env bash
+# Decrypt the age identity key before chezmoi writes encrypted targets.
+{{- $keyBackup := joinPath .chezmoi.sourceDir ".system/key.txt.age" }}
+{{- if stat $keyBackup }}
+# sha256: {{ include ".system/key.txt.age" | sha256sum }}
+{{- end }}
+{{ template "prelude" . }}
+
+_info "DECRYPTING AGE KEY"
+
+key_dest="${HOME}/.config/chezmoi/key.txt"
+key_src="{{ .chezmoi.sourceDir }}/.system/key.txt.age"
+
+if [[ -f "${key_dest}" ]]; then
+  _skipping "'${key_dest}' already exists"
+elif [[ ! -f "${key_src}" ]]; then
+  _warning "'${key_src}' not found; skipping age key decryption"
+else
+  mkdir -p "$(dirname "${key_dest}")"
+  chezmoi age decrypt --passphrase --output "${key_dest}" "${key_src}"
+  chmod 600 "${key_dest}"
+fi
+{{- end }}

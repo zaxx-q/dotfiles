@@ -26,7 +26,7 @@ Contents: [New machine](#setting-up-a-new-machine) ·
 [Settings](#settings) ·
 [Scripts and fonts](#scripts-and-fonts) ·
 [Install scripts](#what-chezmoi-apply-runs) ·
-[What's not in the repo](#whats-not-in-the-repo) ·
+[What's not in the repo](#whats-not-in-the-repo-and-encrypted-secrets) ·
 [Troubleshooting](#troubleshooting) ·
 [Development](#development) ·
 [Credits](#credits)
@@ -48,9 +48,10 @@ questions, then applies everything. Things to know:
   for example `init --apply --branch wip zaxx-q`. It isn't needed once the
   branch is merged into `main`.
 - **It clones over HTTPS**, because a fresh machine has no SSH key yet, so the
-  repo has to be public. That's also why no secret is allowed in it, see
-  [What's not in the repo](#whats-not-in-the-repo). After the first apply you can
-  switch the remote to SSH for pushing:
+  repo has to be public. That's also why plaintext secrets aren't allowed in it
+  (personal keys and private files are `age`-encrypted and gated behind
+  `secrets = true`), see [What's not in the repo](#whats-not-in-the-repo-and-encrypted-secrets). After
+  the first apply you can switch the remote to SSH for pushing:
   `chezmoi git -- remote set-url origin git@github.com:zaxx-q/dotfiles.git`.
 - **Leave out `-b "$HOME/.local/bin"`** and the installer puts chezmoi in `./bin`
   and leaves it there. With it you keep a `chezmoi` command afterwards. If you
@@ -60,15 +61,16 @@ questions, then applies everything. Things to know:
 - **Keep the `sh -c "$(curl ...)"` form** rather than `curl ... | sh`. The
   questions need your terminal.
 
-`init` asks for your name and email (git), an optional GPG signing key id and,
-on Arch and Fedora outside of WSL and containers, whether to set up the niri
-desktop. The answers go to `~/.config/chezmoi/chezmoi.toml` and are never put
-in this repo. To answer without a terminal:
+`init` asks for your name and email (git), an optional GPG signing key id,
+on Arch and Fedora outside of WSL and containers whether to set up the niri
+desktop, and whether to decrypt personal keys and private files (`secrets`).
+The answers go to `~/.config/chezmoi/chezmoi.toml` and are never put in this
+repo. To answer without a terminal:
 
 ```sh
 chezmoi init --apply zaxx-q \
   --promptString "Full name (git user.name)=Jane Doe,Email address (git user.email)=jane@example.com,GPG signing key ID for git (leave empty to skip)=" \
-  --promptBool "Set up the niri desktop environment and GUI apps=true"
+  --promptBool "Set up the niri desktop environment and GUI apps=true,Decrypt personal keys and private files (requires age passphrase)=false"
 ```
 
 `apply` asks for your sudo password (packages, `/etc` files, services, `chsh`)
@@ -93,14 +95,15 @@ you take it into the repo yourself with `chezmoi re-add` or `chezmoi add`.
 
 Source file names say what a file becomes. The ones this repo uses:
 
-| In the repo                | In `~`                                                |
-| :------------------------- | :---------------------------------------------------- |
-| `dot_config/git/config`    | `~/.config/git/config` (`dot_` becomes `.`)           |
-| `executable_foo`           | `foo`, mode 755                                       |
-| `dot_config/private_gnupg` | `~/.config/gnupg`, mode 700 (files 600)               |
-| `create_config.local.tmpl` | created once if missing, never overwritten afterwards |
-| `symlink_foo.tmpl`         | a symlink, the file's content is the link target      |
-| `foo.tmpl`                 | `foo`, after the Go template inside is rendered       |
+| In the repo                 | In `~`                                                |
+| :-------------------------- | :---------------------------------------------------- |
+| `dot_config/git/config`     | `~/.config/git/config` (`dot_` becomes `.`)           |
+| `executable_foo`            | `foo`, mode 755                                       |
+| `dot_config/private_gnupg`  | `~/.config/gnupg`, mode 700 (files 600)               |
+| `encrypted_private_foo.age` | `foo`, decrypted with `age` (`0600`)                  |
+| `create_config.local.tmpl`  | created once if missing, never overwritten afterwards |
+| `symlink_foo.tmpl`          | a symlink, the file's content is the link target      |
+| `foo.tmpl`                  | `foo`, after the Go template inside is rendered       |
 
 Prefixes can be combined, in a fixed order (see the
 [naming reference](https://www.chezmoi.io/reference/source-state-attributes/)).
@@ -493,6 +496,7 @@ exception: it checks `/etc` itself, see [System files](#system-files).
 | Script                       | Does                                                                                                                          |
 | :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
 | `before_00-create-dirs`      | Creates the directories programs expect                                                                                       |
+| `before_01-decrypt-age-key`  | Decrypts `home/.system/key.txt.age` to `~/.config/chezmoi/key.txt` when `secrets = true`                                      |
 | `before_10-install-packages` | Packages for Fedora, Arch (pacman + AUR), Debian and macOS, GPU / Wi-Fi / Bluetooth detection, RPM Fusion, Terra, COPRs, mise |
 | `after_10-system-files`      | `/etc` and `/usr/share` files from `home/.system/` (all of `files/<scope>/`), only when one is missing or differs             |
 | `after_11-system-settings`   | resolv.conf, masked units, the Windows Terminal settings on WSL                                                               |
@@ -504,7 +508,7 @@ exception: it checks `/etc` itself, see [System files](#system-files).
 | `after_32-tmux-plugins`      | `tpm` plugins, runs when `tmux.conf` changes                                                                                  |
 | `after_33-zsh-plugins`       | antidote and the zsh plugins, runs when `.zsh_plugins.txt` changes                                                            |
 | `after_40-default-shell`     | Adds zsh to `/etc/shells` and runs `chsh`                                                                                     |
-| `once_after_41` / `42`       | SSH key and GPG key, only if you don't have them                                                                              |
+| `once_after_41` / `42`       | SSH key (creates if missing) and GPG key (imports encrypted backup when `secrets = true`, or creates interactively)           |
 
 chezmoi downloads `tpm` and the scripts in `external_scripts` itself, see
 `.chezmoiexternal.toml.tmpl`. Refresh them with `chezmoi apply --refresh-externals`.
@@ -512,18 +516,44 @@ chezmoi downloads `tpm` and the scripts in `external_scripts` itself, see
 GPU, Wi-Fi and Bluetooth detection happens when the packages script runs. If you
 swap hardware, force the scripts to run again.
 
-## What's not in the repo
+## What's not in the repo (and encrypted secrets)
 
-Anything secret or generated at runtime stays on the machine and is not
-tracked: `~/.pi/agent/{.env,auth.json,mcp-auth.json,cliproxyapi*.json}` and the
-pi caches, shell history, Noctalia's generated theme files (niri's
-`noctalia.kdl`, the kitty / tmux / fzf / pi themes), SSH and GPG keys.
-The last section of `home/.chezmoiignore` lists them so `chezmoi add` skips them,
-and the `.gitignore` is a second safety net. The repo is public, so
-if you ever want secrets in it, use chezmoi's
-[age or password manager support](https://www.chezmoi.io/user-guide/encryption/),
-not plain files. Your name and email aren't in it either, they live in
-`~/.config/chezmoi/chezmoi.toml`.
+Anything unencrypted that is secret or generated at runtime stays on the machine
+and is not tracked: `~/.pi/agent/{.env,auth.json,mcp-auth.json,cliproxyapi*.json}`
+and the pi caches, shell history, and Noctalia's generated theme files (niri's
+`noctalia.kdl`, the kitty / tmux / fzf / pi themes). The runtime-ignore section
+of `home/.chezmoiignore` lists them so `chezmoi add` skips them, and
+`.gitignore` is a second safety net. Your name and email aren't in the repo
+either, they live in `~/.config/chezmoi/chezmoi.toml`.
+
+Personal keys and sensitive configs (SSH keys/config, Noctalia bookmarks,
+`rclone.conf`, `gh/hosts.yml`, and the GPG secret key backup under
+`home/.system/secrets/`) are encrypted in Git using chezmoi's builtin
+[age](https://www.chezmoi.io/user-guide/encryption/age/) support:
+
+- **How `key.txt` works**: `key.txt` is an `age` keypair (one private key
+  `AGE-SECRET-KEY-...` stored locally at `~/.config/chezmoi/key.txt` with mode
+  `0600`, and one public recipient `age1...` baked into `home/.chezmoi.toml.tmpl`).
+  Anyone (or any machine) can encrypt new files to the public recipient without
+  having `key.txt`, while decrypting requires `key.txt`.
+- **Bootstrapping a new machine**: `key.txt` is never committed in plaintext. A
+  passphrase-encrypted copy lives at `home/.system/key.txt.age`. When you answer
+  `true` to `secrets` during `chezmoi init`, `before_01-decrypt-age-key` prompts
+  for that passphrase once to write `~/.config/chezmoi/key.txt`, and chezmoi
+  uses it to decrypt all `encrypted_*.age` targets and import the GPG backup.
+- **Machines without secrets**: If `secrets` is `false` (the default in
+  `home/.chezmoidata/defaults.yaml`), `home/.chezmoiignore` skips all encrypted
+  targets (both plaintext and `.age` paths) so `chezmoi apply` / `chezmoi diff`
+  work cleanly on public clones without `key.txt`.
+- **Adding new encrypted files**: Run `./run secret:add <file>` (or
+  `chezmoi add --encrypt <file> && chezmoi chattr +private <file>`). A post
+  hook (`home/.system/sync-encrypted-ignore.sh`) automatically keeps the
+  `{{ if not .secrets }}` block of `home/.chezmoiignore` in sync, and
+  `./run chezmoi:check` verifies it. Run `chezmoi re-add <file>` after local
+  edits—the `encrypted_` attribute is preserved automatically.
+- **Note on `private_`**: In chezmoi, `private_` only sets `0600`/`0700`
+  permissions in `~`; it does **not** encrypt files in Git. Always combine
+  `encrypted_` (`--encrypt`) with `private_` (`+private`) for sensitive files.
 
 The desktop config assumes Noctalia is installed and running. niri's
 `config.kdl` has `include "noctalia.kdl"`, a file Noctalia writes, and niri

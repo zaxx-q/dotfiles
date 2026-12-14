@@ -6,3 +6,6 @@
 # Start niri from ~/.config/zsh/.zprofile after logging in on a TTY. Leave this
 # off when a display / login manager launches the niri-uwsm session for you.
 autostart_niri: false
+
+# Decrypt personal keys and private files using age (chezmoi).
+secrets: false

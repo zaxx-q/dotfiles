@@ -495,7 +495,7 @@ window-rule {
 
 /-window-rule {
     match app-id=r#"^KeePassXC$"#
-    // match namespace="^dms:clipboard$"
+    match namespace="^noctalia-panel$"
 
     block-out-from "screencast"
 }
@@ -552,7 +552,7 @@ binds {
     Mod+Shift+D hotkey-overlay-title="Calendar" { spawn "noctalia" "msg" "panel-toggle" "control-center" "calendar"; }
     Mod+Shift+N hotkey-overlay-title="Notifications" { spawn "noctalia" "msg" "panel-toggle" "control-center" "notifications"; }
     Mod+Shift+E hotkey-overlay-title="Open latest notification" { spawn "noctalia" "msg" "notification-invoke-latest"; }
-    Mod+Shift+X hotkey-overlay-title="Dismiss notifications" { spawn "noctalia" "msg" "notification-clear-active"; }
+    Mod+Alt+X   hotkey-overlay-title="Dismiss notifications" { spawn "noctalia" "msg" "notification-clear-active"; }
     Mod+Shift+T hotkey-overlay-title="Tray drawer" { spawn "noctalia" "msg" "panel-toggle" "tray-drawer"; }
 
     // #"Applications"
@@ -564,7 +564,7 @@ binds {
     Mod+H              hotkey-overlay-title="Bookmarks panel" repeat=false { spawn "noctalia" "msg" "panel-toggle" "dunarand/bookmarks:panel" "search"; }
     // Mod+Alt+N          hotkey-overlay-title="Notes" { spawn "dfr-launch-or-focus-tui" "notes"; }
     // Mod+Ctrl+N         hotkey-overlay-title="Notes (directory)" { spawn-sh "dfr-launch-or-focus-tui ${EDITOR} ${NOTES_DIRECTORY}"; }
-    // Mod+Alt+P          hotkey-overlay-title="Passwords" { spawn "dfr-launch-or-focus" "keepassxc"; }
+    Mod+Ctrl+P          hotkey-overlay-title="Passwords" { spawn "dfr-launch-or-focus" "keepassxc"; }
     // Mod+Alt+Shift+P    hotkey-overlay-title="Generate random password to clipboard" { spawn "pw"; }
     Mod+B              hotkey-overlay-title="Browser" { spawn "launch-or-cycle" "zen:zen-browser"; }
     // Mod+Alt+B          hotkey-overlay-title="Browser (private)" { spawn "zen-browser" "-private-window"; }
@@ -584,7 +584,7 @@ binds {
     // Mod+Shift+P       hotkey-overlay-title="Pick color" { spawn-sh "killall hyprpicker || hyprpicker --autocopy --lowercase-hex"; }
     Ctrl+Grave        hotkey-overlay-title="AI Prompt Bridge: text edit" { spawn "AIPromptBridge" "--trigger" "textedit"; }
     Ctrl+Shift+Grave  hotkey-overlay-title="AI Prompt Bridge: text edit (clipboard)" { spawn "AIPromptBridge" "--trigger" "textedit-clipboard"; }
-    // Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
+    Ctrl+Alt+X        hotkey-overlay-title="AI Prompt Bridge: snip" { spawn "AIPromptBridge" "--trigger" "snip"; }
     Ctrl+Alt+A        hotkey-overlay-title="AI Prompt Bridge: audio" { spawn "AIPromptBridge" "--trigger" "audio"; }
     // Ctrl+Alt+T        hotkey-overlay-title="AI Prompt Bridge: text to speech" { spawn "AIPromptBridge" "--trigger" "tts"; }
     Mod+Alt+V       repeat=false hotkey-overlay-title="Type text in clipboard" { spawn "autotype" "-d" "3"; }
