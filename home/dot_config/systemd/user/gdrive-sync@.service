@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync gdrive-sync job (%i)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=%h/.config/rclone/rclone.conf
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/local/gdrive-sync %i

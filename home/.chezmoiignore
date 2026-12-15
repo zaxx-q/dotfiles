@@ -109,6 +109,10 @@
        Auto-synced by .system/sync-encrypted-ignore.sh on `add` / `chattr`. */ -}}
 {{ if not .secrets }}
 # BEGIN AUTO-ENCRYPTED (managed by .system/sync-encrypted-ignore.sh)
+.config/gdrive-sync/jobs/docs.conf
+.config/gdrive-sync/jobs/docs.conf.age
+.config/gdrive-sync/jobs/keepass.conf
+.config/gdrive-sync/jobs/keepass.conf.age
 .config/gh/hosts.yml
 .config/gh/hosts.yml.age
 .config/rclone/rclone.conf

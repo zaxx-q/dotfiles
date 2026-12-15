@@ -1,0 +1,12 @@
+[Unit]
+Description=Sync KeePass database when modified locally
+ConditionPathExists=%h/.config/rclone/rclone.conf
+
+[Path]
+PathChanged=%h/docs/secrets.kdbx
+Unit=gdrive-sync@keepass.service
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=2
+
+[Install]
+WantedBy=default.target

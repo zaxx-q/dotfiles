@@ -1,45 +1,107 @@
 #!/usr/bin/env bash
 #
-# Syncs LOCAL_DIR <-> Google Drive via rclone, but skips the run entirely
-# if the currently active internet connection is metered (e.g. phone
-# tethering / mobile hotspot).
+# General-purpose rclone sync runner supporting directory bisync and single-file
+# 3-way hash sync, with power/network preflight checks and per-job locking.
+#
+# Jobs live in ${XDG_CONFIG_HOME:-$HOME/.config}/gdrive-sync/jobs/*.conf.
 #
 
 set -euo pipefail
 
-LOCAL_DIR="/drive/Docs/"
-REMOTE="GDrive-UPN:Docs"
-LOGFILE="$HOME/.local/share/gdrive-sync.log"
-LOCKFILE="/tmp/gdrive-sync.lock"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gdrive-sync"
+JOBS_DIR="${CONFIG_DIR}/jobs"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/gdrive-sync"
+LOGFILE="${STATE_DIR}/sync.log"
+LOCK_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+MAX_LOG_BYTES=$((2 * 1024 * 1024))
 
-# List of exclusion patterns for rclone
-EXCLUDES=(
-  ".git/**"
-  ".pi/**"
-  "/Archive/**"
-  "/Misc/**"
-)
-
-# Parse command line flags
 FORCE=false
+DRY_RUN=false
+QUIET=false
+RUN_ALL=false
+LIST_JOBS=false
+CLI_MODE=""
+CLI_NAME=""
+CLI_EXCLUDES=()
 EXTRA_FLAGS=()
+POSITIONAL=()
+
+usage() {
+  cat <<EOF
+Usage:
+  $(basename "$0") [options]                    Run all enabled jobs (--all)
+  $(basename "$0") [options] <job>...           Run named job(s) from ${JOBS_DIR}
+  $(basename "$0") [options] <local> <remote>   Run an ad-hoc sync [-- rclone_flags]
+
+Options:
+  -a, --all              Run all enabled jobs in ${JOBS_DIR}
+  -l, --list             List configured jobs and exit
+  -m, --mode <mode>      Force mode for ad-hoc sync: bisync | file
+  -e, --exclude <pat>    Add an rclone --exclude pattern (repeatable)
+      --name <id>        Job identifier for state/locking in ad-hoc mode
+      --resync           Pass --resync to rclone bisync
+  -n, --dry-run          Pass --dry-run (and skip writes in file mode)
+  -f, --force            Skip battery/metered checks and pass --force to bisync
+  -q, --quiet            Suppress stdout (still writes to log file)
+  -h, --help             Show this help message
+
+Any flags after '--' (or unknown flags) are forwarded to rclone.
+EOF
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
-  --force | -f)
-    FORCE=true
-    EXTRA_FLAGS+=(--force)
+  -a | --all)
+    RUN_ALL=true
     shift
     ;;
-  --help | -h)
-    echo "Usage: $(basename "$0") [options] [-- rclone_flags]"
-    echo ""
-    echo "Options:"
-    echo "  --resync       Perform initial or recovery resync"
-    echo "  --force, -f    Skip battery/metered checks and pass --force to rclone bisync"
-    echo "  --help, -h     Show this help message"
-    echo ""
-    echo "Any additional flags (e.g. --dry-run, -v) are passed directly to rclone bisync."
+  -l | --list)
+    LIST_JOBS=true
+    shift
+    ;;
+  -m | --mode)
+    [ $# -ge 2 ] || {
+      echo "Missing value for $1" >&2
+      exit 2
+    }
+    CLI_MODE="$2"
+    shift 2
+    ;;
+  -e | --exclude)
+    [ $# -ge 2 ] || {
+      echo "Missing value for $1" >&2
+      exit 2
+    }
+    CLI_EXCLUDES+=("$2")
+    shift 2
+    ;;
+  --name)
+    [ $# -ge 2 ] || {
+      echo "Missing value for $1" >&2
+      exit 2
+    }
+    CLI_NAME="$2"
+    shift 2
+    ;;
+  --resync)
+    EXTRA_FLAGS+=(--resync)
+    shift
+    ;;
+  -n | --dry-run)
+    DRY_RUN=true
+    EXTRA_FLAGS+=(--dry-run)
+    shift
+    ;;
+  -f | --force)
+    FORCE=true
+    shift
+    ;;
+  -q | --quiet)
+    QUIET=true
+    shift
+    ;;
+  -h | --help)
+    usage
     exit 0
     ;;
   --)
@@ -47,25 +109,55 @@ while [ $# -gt 0 ]; do
     EXTRA_FLAGS+=("$@")
     break
     ;;
-  *)
+  -*)
     EXTRA_FLAGS+=("$1")
+    shift
+    ;;
+  *)
+    POSITIONAL+=("$1")
     shift
     ;;
   esac
 done
 
-mkdir -p "$(dirname "$LOGFILE")" "$LOCAL_DIR"
+mkdir -p "$STATE_DIR"
 
-log() {
-  echo "$(date '+%Y-%m-%d %H:%M:%S') $*" | tee -a "$LOGFILE"
+trim_log() {
+  [ -f "$LOGFILE" ] || return 0
+  local size tmp_log
+  size=$(wc -c <"$LOGFILE" 2>/dev/null || echo 0)
+  if [ "$size" -gt "$MAX_LOG_BYTES" ]; then
+    tmp_log=$(mktemp "${STATE_DIR}/.sync.log.XXXXXX")
+    if tail -n 4000 "$LOGFILE" >"$tmp_log"; then
+      mv "$tmp_log" "$LOGFILE"
+    else
+      rm -f "$tmp_log"
+    fi
+  fi
 }
 
-# Prevent overlapping runs (bisync can take a while on large folders)
-exec 200>"$LOCKFILE"
-if ! flock -n 200; then
-  log "Another sync is already running, skipping this run"
-  exit 0
-fi
+trim_log
+
+log() {
+  local line
+  line="$(date '+%Y-%m-%d %H:%M:%S') $*"
+  printf '%s\n' "$line" >>"$LOGFILE"
+  if [ "$QUIET" = false ]; then
+    printf '%s\n' "$line"
+  fi
+}
+
+notify_error() {
+  local title="$1"
+  local body="$2"
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u critical -a "gdrive-sync" "$title" "$body" >/dev/null 2>&1 || true
+  fi
+}
+
+sanitize_id() {
+  printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_'
+}
 
 # Check power status: skip only when running on battery in Power Saver mode
 is_on_battery() {
@@ -150,56 +242,403 @@ is_power_saver() {
   return 1
 }
 
-if [ "$FORCE" = false ] && is_on_battery && is_power_saver; then
-  log "Running on battery in Power Saver mode — skipping sync"
-  exit 0
-fi
+preflight_checks() {
+  if [ "$FORCE" = false ] && is_on_battery && is_power_saver; then
+    log "Running on battery in Power Saver mode — skipping sync"
+    return 10
+  fi
 
-# Find the interface actually carrying internet traffic right now
-DEFAULT_IFACE=$(ip route show default 2>/dev/null | awk '/default/ {print $5; exit}')
+  DEFAULT_IFACE=$(ip route show default 2>/dev/null | awk '/default/ {print $5; exit}')
+  if [ -z "$DEFAULT_IFACE" ]; then
+    log "No default route (not online), skipping sync"
+    return 10
+  fi
 
-if [ -z "$DEFAULT_IFACE" ]; then
-  log "No default route (not online), skipping sync"
-  exit 0
-fi
+  METERED=$(nmcli -g GENERAL.METERED device show "$DEFAULT_IFACE" 2>/dev/null || echo "unknown")
+  if [ "$FORCE" = false ]; then
+    case "$METERED" in
+    yes | guess-yes)
+      log "Active connection ($DEFAULT_IFACE) is metered/tethered — skipping sync"
+      return 10
+      ;;
+    esac
+  fi
 
-# Ask NetworkManager whether that connection is metered
-METERED=$(nmcli -g GENERAL.METERED device show "$DEFAULT_IFACE" 2>/dev/null || echo "unknown")
+  if ! curl -fsS --max-time 5 https://www.google.com -o /dev/null; then
+    log "Default route present but internet unreachable, skipping sync"
+    return 10
+  fi
 
-if [ "$FORCE" = false ]; then
-  case "$METERED" in
-  yes | guess-yes)
-    log "Active connection ($DEFAULT_IFACE) is metered/tethered — skipping sync"
-    exit 0
-    ;;
-  esac
-fi
+  return 0
+}
 
-# Sanity check that we truly have connectivity, not just a captive portal
-if ! curl -fsS --max-time 5 https://www.google.com -o /dev/null; then
-  log "Default route present but internet unreachable, skipping sync"
-  exit 0
-fi
+remote_file_md5() {
+  local remote="$1"
+  local json rc
+  set +e
+  json=$(rclone lsjson --hash "$remote" 2>/dev/null)
+  rc=$?
+  set -e
 
-log "Starting sync on $DEFAULT_IFACE (metered=$METERED)"
+  if [ "$rc" -eq 3 ]; then
+    # Remote directory/file does not exist yet
+    return 3
+  elif [ "$rc" -ne 0 ]; then
+    return "$rc"
+  fi
 
-EXCLUDE_FLAGS=()
-for pattern in "${EXCLUDES[@]}"; do
-  EXCLUDE_FLAGS+=(--exclude "$pattern")
-done
+  if [ -z "$json" ] || [ "$json" = "[]" ]; then
+    return 3
+  fi
 
-if rclone bisync "$LOCAL_DIR" "$REMOTE" \
-  "${EXCLUDE_FLAGS[@]}" \
-  --create-empty-src-dirs \
-  --resilient \
-  --recover \
-  --max-lock 15m \
-  "${EXTRA_FLAGS[@]}" \
-  --log-file "$LOGFILE" --log-level INFO; then
-  log "Sync completed successfully"
-else
-  log "Sync FAILED (see log at $LOGFILE for details)"
-  if [ -t 1 ]; then
+  printf '%s' "$json" | jq -r '.[0].Hashes.md5 // empty'
+}
+
+sync_bisync() {
+  local job_id="$1"
+  local local_dir="$2"
+  local remote="$3"
+  shift 3
+  local excludes=("$@")
+
+  if [ ! -d "$local_dir" ]; then
+    log "[$job_id] Local directory '$local_dir' does not exist, skipping"
+    return 0
+  fi
+
+  local exclude_flags=()
+  local pattern
+  for pattern in "${excludes[@]}"; do
+    exclude_flags+=(--exclude "$pattern")
+  done
+
+  local bisync_flags=(
+    --create-empty-src-dirs
+    --resilient
+    --recover
+    --max-lock 15m
+  )
+  [ "$FORCE" = true ] && bisync_flags+=(--force)
+
+  log "[$job_id] Bisync '$local_dir' <-> '$remote'"
+
+  if rclone bisync "$local_dir" "$remote" \
+    "${exclude_flags[@]}" \
+    "${bisync_flags[@]}" \
+    "${JOB_EXTRA_RCLONE_FLAGS[@]}" \
+    "${EXTRA_FLAGS[@]}" \
+    --log-file "$LOGFILE" --log-level INFO; then
+    log "[$job_id] Sync completed successfully"
+    return 0
+  fi
+
+  log "[$job_id] Sync FAILED (see log at $LOGFILE for details)"
+  if [ "$QUIET" = false ] && [ -t 1 ]; then
     tail -n 10 "$LOGFILE"
   fi
+  return 1
+}
+
+sync_file() {
+  local job_id="$1"
+  local local_file="$2"
+  local remote="$3"
+  local file_mode="${4:-600}"
+
+  local safe_id
+  safe_id=$(sanitize_id "$job_id")
+  local state_file="${STATE_DIR}/${safe_id}.md5"
+  local last_md5="" local_md5="" remote_md5="" rc=0
+  local local_dir tmp_dl conflict_file
+
+  [ -f "$state_file" ] && last_md5=$(cat "$state_file" 2>/dev/null || true)
+  [ -f "$local_file" ] && local_md5=$(md5sum "$local_file" | awk '{print $1}')
+
+  set +e
+  remote_md5=$(remote_file_md5 "$remote")
+  rc=$?
+  set -e
+
+  if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
+    log "[$job_id] Failed to query remote '$remote' (rclone exit $rc)"
+    return 1
+  fi
+
+  if [ -z "$local_md5" ] && [ -z "$remote_md5" ]; then
+    log "[$job_id] Neither local '$local_file' nor remote '$remote' exists, skipping"
+    return 0
+  fi
+
+  if [ -z "$local_md5" ]; then
+    log "[$job_id] Local file missing; downloading '$remote' -> '$local_file'"
+    if [ "$DRY_RUN" = true ]; then
+      return 0
+    fi
+    local_dir=$(dirname "$local_file")
+    mkdir -p "$local_dir"
+    tmp_dl=$(mktemp "${local_dir}/.$(basename "$local_file").XXXXXX")
+    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+      chmod "$file_mode" "$tmp_dl"
+      mv "$tmp_dl" "$local_file"
+      printf '%s\n' "$remote_md5" >"$state_file"
+      log "[$job_id] Downloaded successfully"
+      return 0
+    fi
+    rm -f "$tmp_dl"
+    log "[$job_id] Download FAILED"
+    return 1
+  fi
+
+  if [ -z "$remote_md5" ]; then
+    log "[$job_id] Remote missing; uploading '$local_file' -> '$remote'"
+    if [ "$DRY_RUN" = true ]; then
+      return 0
+    fi
+    if rclone copyto "$local_file" "$remote" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+      printf '%s\n' "$local_md5" >"$state_file"
+      log "[$job_id] Uploaded successfully"
+      return 0
+    fi
+    log "[$job_id] Upload FAILED"
+    return 1
+  fi
+
+  if [ "$local_md5" = "$remote_md5" ]; then
+    if [ "$last_md5" != "$local_md5" ] && [ "$DRY_RUN" = false ]; then
+      printf '%s\n' "$local_md5" >"$state_file"
+    fi
+    log "[$job_id] No changes ($local_md5)"
+    return 0
+  fi
+
+  # Local and remote differ
+  if [ -z "$last_md5" ]; then
+    # First run with differing files on both sides: never overwrite blindly
+    conflict_file="${local_file}.conflict-$(date '+%Y%m%d-%H%M%S')"
+    log "[$job_id] Initial conflict: local ($local_md5) and remote ($remote_md5) differ; saving remote copy to '$conflict_file'"
+    if [ "$DRY_RUN" = false ]; then
+      tmp_dl=$(mktemp "$(dirname "$local_file")/.$(basename "$local_file").XXXXXX")
+      if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+        chmod "$file_mode" "$tmp_dl"
+        mv "$tmp_dl" "$conflict_file"
+        notify_error "Sync conflict ($job_id)" "Remote copy saved to $(basename "$conflict_file"). Merge in app, then delete conflict file."
+      else
+        rm -f "$tmp_dl"
+      fi
+    fi
+    return 1
+  fi
+
+  if [ "$local_md5" != "$last_md5" ] && [ "$remote_md5" = "$last_md5" ]; then
+    log "[$job_id] Local changed; uploading '$local_file' -> '$remote'"
+    if [ "$DRY_RUN" = true ]; then
+      return 0
+    fi
+    if rclone copyto "$local_file" "$remote" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+      printf '%s\n' "$local_md5" >"$state_file"
+      log "[$job_id] Uploaded successfully"
+      return 0
+    fi
+    log "[$job_id] Upload FAILED"
+    return 1
+  fi
+
+  if [ "$local_md5" = "$last_md5" ] && [ "$remote_md5" != "$last_md5" ]; then
+    log "[$job_id] Remote changed; downloading '$remote' -> '$local_file'"
+    if [ "$DRY_RUN" = true ]; then
+      return 0
+    fi
+    local_dir=$(dirname "$local_file")
+    tmp_dl=$(mktemp "${local_dir}/.$(basename "$local_file").XXXXXX")
+    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+      chmod "$file_mode" "$tmp_dl"
+      mv "$tmp_dl" "$local_file"
+      printf '%s\n' "$remote_md5" >"$state_file"
+      log "[$job_id] Downloaded successfully"
+      return 0
+    fi
+    rm -f "$tmp_dl"
+    log "[$job_id] Download FAILED"
+    return 1
+  fi
+
+  # Both changed independently
+  conflict_file="${local_file}.conflict-$(date '+%Y%m%d-%H%M%S')"
+  log "[$job_id] CONFLICT: both local ($local_md5) and remote ($remote_md5) changed since ($last_md5); saving remote copy to '$conflict_file'"
+  if [ "$DRY_RUN" = false ]; then
+    tmp_dl=$(mktemp "$(dirname "$local_file")/.$(basename "$local_file").XXXXXX")
+    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
+      chmod "$file_mode" "$tmp_dl"
+      mv "$tmp_dl" "$conflict_file"
+      notify_error "Sync conflict ($job_id)" "Both local and remote changed. Remote saved as $(basename "$conflict_file") — merge manually."
+    else
+      rm -f "$tmp_dl"
+    fi
+  fi
+  return 1
+}
+
+run_with_lock() {
+  local job_id="$1"
+  local mode="$2"
+  local local_path="$3"
+  local remote="$4"
+  local file_mode="$5"
+  shift 5
+  local excludes=("$@")
+
+  local safe_id
+  safe_id=$(sanitize_id "$job_id")
+  local lockfile="${LOCK_DIR}/gdrive-sync-${safe_id}.lock"
+  local lock_fd
+
+  exec {lock_fd}>"$lockfile"
+  if ! flock -n "$lock_fd"; then
+    log "[$job_id] Another sync for this job is already running, skipping"
+    exec {lock_fd}>&-
+    return 0
+  fi
+
+  local rc=0
+  case "$mode" in
+  bisync)
+    sync_bisync "$job_id" "$local_path" "$remote" "${excludes[@]}" || rc=$?
+    ;;
+  file)
+    sync_file "$job_id" "$local_path" "$remote" "$file_mode" || rc=$?
+    ;;
+  *)
+    log "[$job_id] Unknown sync mode '$mode'"
+    rc=1
+    ;;
+  esac
+
+  exec {lock_fd}>&-
+  return "$rc"
+}
+
+load_job_file() {
+  local conf="$1"
+  MODE="bisync"
+  LOCAL=""
+  REMOTE=""
+  FILE_MODE="600"
+  ENABLED=true
+  AUTO_SYNC=true
+  EXCLUDES=()
+  JOB_EXTRA_RCLONE_FLAGS=()
+  EXTRA_RCLONE_FLAGS=()
+
+  # shellcheck source=/dev/null
+  source "$conf"
+
+  if [ "${#EXTRA_RCLONE_FLAGS[@]}" -gt 0 ]; then
+    JOB_EXTRA_RCLONE_FLAGS=("${EXTRA_RCLONE_FLAGS[@]}")
+  fi
+}
+
+list_configured_jobs() {
+  shopt -s nullglob
+  local confs=("${JOBS_DIR}"/*.conf)
+  shopt -u nullglob
+
+  if [ "${#confs[@]}" -eq 0 ]; then
+    echo "No jobs configured in ${JOBS_DIR}"
+    return 0
+  fi
+
+  local conf name
+  for conf in "${confs[@]}"; do
+    name=$(basename "$conf" .conf)
+    load_job_file "$conf"
+    printf '%-12s mode=%-6s enabled=%-5s auto=%-5s %s <-> %s\n' \
+      "$name" "$MODE" "$ENABLED" "$AUTO_SYNC" "$LOCAL" "$REMOTE"
+  done
+}
+
+if [ "$LIST_JOBS" = true ]; then
+  list_configured_jobs
+  exit 0
 fi
+
+# Resolve run mode:
+#   - no positional args (or --all): run all enabled jobs in JOBS_DIR
+#   - 2 positional args where 2nd contains ':' (rclone remote) or --mode set: ad-hoc sync
+#   - 1+ positional args matching job names: run those jobs
+AD_HOC=false
+if [ "$RUN_ALL" = false ] && [ "${#POSITIONAL[@]}" -eq 2 ] && { [[ "${POSITIONAL[1]}" == *:* ]] || [ -n "$CLI_MODE" ]; }; then
+  AD_HOC=true
+elif [ "$RUN_ALL" = false ] && [ "${#POSITIONAL[@]}" -eq 0 ]; then
+  RUN_ALL=true
+fi
+
+if ! preflight_checks; then
+  exit 0
+fi
+
+log "Preflight OK on $DEFAULT_IFACE (metered=$METERED)"
+
+overall_rc=0
+
+if [ "$AD_HOC" = true ]; then
+  local_path="${POSITIONAL[0]}"
+  remote="${POSITIONAL[1]}"
+  mode="$CLI_MODE"
+  if [ -z "$mode" ]; then
+    if [ -f "$local_path" ]; then
+      mode="file"
+    else
+      mode="bisync"
+    fi
+  fi
+  job_id="${CLI_NAME:-adhoc-$(basename "$local_path")}"
+  JOB_EXTRA_RCLONE_FLAGS=()
+  run_with_lock "$job_id" "$mode" "$local_path" "$remote" "600" "${CLI_EXCLUDES[@]}" || overall_rc=1
+  exit "$overall_rc"
+fi
+
+job_files=()
+if [ "$RUN_ALL" = true ]; then
+  shopt -s nullglob
+  job_files=("${JOBS_DIR}"/*.conf)
+  shopt -u nullglob
+  if [ "${#job_files[@]}" -eq 0 ]; then
+    log "No job configs found in ${JOBS_DIR}"
+    exit 0
+  fi
+else
+  for job_name in "${POSITIONAL[@]}"; do
+    conf="${JOBS_DIR}/${job_name%.conf}.conf"
+    if [ ! -f "$conf" ]; then
+      log "Job '$job_name' not found at '$conf'"
+      overall_rc=1
+      continue
+    fi
+    job_files+=("$conf")
+  done
+fi
+
+for conf in "${job_files[@]}"; do
+  job_name=$(basename "$conf" .conf)
+  load_job_file "$conf"
+
+  if [ "$ENABLED" != true ]; then
+    log "[$job_name] Disabled, skipping"
+    continue
+  fi
+
+  if [ "$RUN_ALL" = true ] && [ "$AUTO_SYNC" != true ]; then
+    continue
+  fi
+
+  if [ -z "$LOCAL" ] || [ -z "$REMOTE" ]; then
+    log "[$job_name] Missing LOCAL or REMOTE in '$conf'"
+    overall_rc=1
+    continue
+  fi
+
+  merged_excludes=("${EXCLUDES[@]}" "${CLI_EXCLUDES[@]}")
+  run_with_lock "$job_name" "$MODE" "$LOCAL" "$REMOTE" "$FILE_MODE" "${merged_excludes[@]}" || overall_rc=1
+done
+
+exit "$overall_rc"
