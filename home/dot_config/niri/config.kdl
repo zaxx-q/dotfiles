@@ -426,14 +426,6 @@ window-rule {
     default-window-height { proportion 0.5; }
 }
 
-window-rule {
-    match app-id=r#"^dfr\.floating\.filechooser$"#
-
-    open-floating true
-    default-column-width { proportion 0.6; }
-    default-window-height { proportion 0.65; }
-}
-
 // Screenshot annotation tools.
 window-rule {
     match app-id=r#"^dev\.tensaku\.Tensaku$"#
