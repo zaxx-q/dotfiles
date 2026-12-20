@@ -45,6 +45,9 @@
 --downloader aria2c
 --downloader-args "aria2c:-c -x6"
 
+# Use cookies (enable when needed, mostly because of age restrictions)
+--cookies /drive/share/secrets/yt-cookies.txt
+
 # ──────────────────────────────────────────────────────────────────────
 # Aliases
 # ──────────────────────────────────────────────────────────────────────

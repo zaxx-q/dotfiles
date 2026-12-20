@@ -105,6 +105,7 @@ convert_path() {
     return 1
   fi
 
+  local failed=0
   local target
   for target in "${targets[@]}"; do
     if [[ -f "${target}" ]]; then
@@ -118,14 +119,17 @@ convert_path() {
         find_args=("${target}" -maxdepth 1 -type f -print0)
       fi
 
-      local image
+      local image identify_err
       while IFS= read -r -d '' image; do
         # Do not reprocess files this script previously created.
         [[ "${image}" == *"${OUTPUT_SUFFIX}.${extension}" ]] && continue
 
         # Ignore non-image files while retaining ImageMagick's broad format support.
-        if magick identify -ping "${image}" >/dev/null 2>&1; then
+        if identify_err="$(magick identify -ping "${image}" 2>&1 >/dev/null)"; then
           convert_image "${image}" "${extension}" "${resize}" "${options_name}" "${args[@]}"
+        elif [[ "$(file --brief --mime-type -- "${image}" 2>/dev/null)" == image/* ]]; then
+          printf 'Failed to read %s: %s\n' "${image}" "${identify_err}" >&2
+          failed=1
         fi
       done < <(find "${find_args[@]}")
     else
@@ -133,6 +137,8 @@ convert_path() {
       return 1
     fi
   done
+
+  return "${failed}"
 }
 
 img2jpg() {

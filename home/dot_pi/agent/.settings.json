@@ -142,12 +142,6 @@
       ]
     },
     {
-      "source": "npm:pi-google-services",
-      "skills": [
-        "-SKILL.md"
-      ]
-    },
-    {
       "source": "npm:@xynogen/pix-optimizer",
       "extensions": [
         "-src/index.ts"
@@ -161,13 +155,18 @@
         "+extensions/tps.ts"
       ]
     },
-    "npm:pi-model-system-prompt",
+    {
+      "source": "npm:pi-model-system-prompt",
+      "extensions": [
+        "-index.ts"
+      ]
+    },
     "npm:pi-context-view",
     "npm:billion-context-pi-lean",
     {
       "source": "npm:@ssk_dev/pi-subagents-lean",
       "extensions": [
-        "-index.ts"
+        "+index.ts"
       ]
     },
     {
@@ -176,7 +175,38 @@
         "+dist/index.js"
       ]
     },
-    "npm:@ssk_dev/pi-docs-slim"
+    "npm:@ssk_dev/pi-docs-slim",
+    {
+      "source": "npm:pi-md-export",
+      "extensions": [
+        "-extensions/md.ts"
+      ]
+    },
+    {
+      "source": "npm:pi-move-session",
+      "extensions": [
+        "-extensions/move-session/index.ts"
+      ]
+    },
+    {
+      "source": "npm:pi-session-switch",
+      "extensions": [
+        "+extensions/session-switch/index.ts"
+      ]
+    },
+    "npm:pi-anycopy",
+    {
+      "source": "git:github.com/w-winter/pi-tool-display",
+      "extensions": [
+        "+index.ts"
+      ]
+    },
+    {
+      "source": "npm:pi-google-node",
+      "extensions": [
+        "-extensions/google.js"
+      ]
+    }
   ],
   "theme": "noctalia",
   "extensions": [
@@ -190,7 +220,9 @@
     "+extensions/environment-details.ts",
     "-extensions/context-guard/index.ts",
     "+extensions/antigravity-prompt-compat.ts",
-    "-extensions/resilient-retry.ts"
+    "-extensions/resilient-retry.ts",
+    "-builtin:llama.cpp",
+    "-extensions/session-ask/index.ts"
   ],
   "defaultThinkingLevel": "high",
   "defaultTools": [
@@ -204,7 +236,7 @@
   },
   "hideThinkingBlock": false,
   "defaultProvider": "cliproxyapi",
-  "defaultModel": "gemini-4-hydrogen-high",
+  "defaultModel": "gpt-6.3-astra",
   "transport": "websocket-cached",
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-boomerang\",\"scope\":\"user\"}": "0.7.0",
@@ -217,5 +249,6 @@
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:@sfroment/pi-obsidian\",\"scope\":\"project\"}": "1.0.15",
     "{\"source\":\"npm:@mrclrchtr/supi-ask-user\",\"scope\":\"user\"}": "12.0.0"
-  }
+  },
+  "deviceId": "adfa6dd6-ac39-451c-8b12-62f65d4bc95e"
 }

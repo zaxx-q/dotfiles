@@ -149,9 +149,10 @@ x-scheme-handler/stirlingpdf=Stirling-PDF-handler.desktop
 audio/x-opus+ogg=mpv.desktop
 x-scheme-handler/about=app.zen_browser.zen.desktop
 x-scheme-handler/unknown=app.zen_browser.zen.desktop
+x-scheme-handler/codex=chatgpt.desktop
 
 [Added Associations]
-text/html=zen-browser.desktop;
+text/html=org.kde.kate.desktop;zen-browser.desktop;
 application/pdf=app.zen_browser.zen.desktop;zen-browser.desktop;
 image/svg+xml=imv.desktop;
 video/mp4=losslesscut.desktop;

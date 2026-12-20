@@ -1,13 +1,10 @@
 # Communication
-
 - Always write in natural, idiomatic English.
 - Prioritize final result quality over speed.
 - Give the result, patch, or next action first, then explain; if a simpler approach is good enough, mention it briefly.
-- Reference files with relative paths from the current working directory.
 - When there is a verification or follow-up worth doing, end with one next step that takes under 2 minutes.
 
 # Requirement Alignment
-
 - When requirements are unclear, several key approaches exist, or a product/architecture decision is involved, align first with the `grilling` skill and start only after confirmation.
 - Look up anything findable in the code, configs, or available tools yourself.
 
@@ -19,7 +16,6 @@
 - Mind the ACP `bash` timeout guardrail: set an explicit, generous `timeout` on long-running commands (e.g., `600`+ seconds for Gradle release/R8 builds) so they aren't killed mid-run.
 
 # Subagents Delegation
-
 - `Explore`: fast, read-only search of the codebase or external sources to locate files, symbols, definitions, and docs; not for code review or open-ended analysis.
 - `Plan`: architecture design, approach research, and task planning; no file writes or destructive commands.
 - `WebResearcher`: deep web searches, crawling, and live documentation fetching using sandbox codemode.
@@ -27,7 +23,6 @@
 - Do small tasks directly in the main session.
 
 # Implementation
-
 - Pick the first sufficient approach in this order: use an existing command, config, or feature → delete old code or reuse an existing implementation → platform, framework, standard library, and existing dependencies → minimal change → new abstraction.
 - Preserve the existing architecture and write only code the current requirement uses; add hooks, flags, adapters, fallbacks, factories, registries, public APIs, defensive code, new dependencies, and new files only when they have a current use.
 - Implement protocols, parsing, validation, serialization, cryptography, and compatibility logic with mature libraries.
