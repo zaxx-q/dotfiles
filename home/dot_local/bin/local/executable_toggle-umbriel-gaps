@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Toggle between Umbriel's standard layout (gaps and rounded corners) and a
-# flush layout (no gaps, square corners).
+# Toggle between peeking at neighbouring columns and a flush layout
+# with no side margins, no gaps and square corners.
 #
 # The flush values live in ~/.config/umbriel/state/flush.toml, an optional
 # include of config.toml. The file exists while flush mode is on, so the choice
@@ -25,13 +25,15 @@ else
 # Managed by toggle-umbriel-gaps. Do not edit.
 [layout]
 gap = 0
+struts.left = 0
+struts.right = 0
 
 [appearance]
 corner_radius = 0
 EOF
   mv "${temporary}" "${state_file}"
   trap - EXIT
-  status="Flush mode (zero gaps/corners)"
+  status="Flush mode (no side margins or gaps)"
 fi
 
 # Umbriel reports a rejected config in its own banner, the reload itself

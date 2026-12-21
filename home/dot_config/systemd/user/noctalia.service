@@ -11,6 +11,8 @@ After=umbriel.service
 [Service]
 Type=notify
 ExecStart=/usr/bin/noctalia
+# Recover persisted shell and power settings after a logout in Performance mode.
+ExecStartPost=-%h/.local/bin/local/umbriel-mode general
 Restart=on-failure
 
 [Install]

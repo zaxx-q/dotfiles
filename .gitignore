@@ -31,6 +31,7 @@ tags
 **/*_history*
 **/*zsh_history*
 **/dot_zsh_plugins.zsh
+/home/dot_config/umbriel/*state/
 **/dot_pi/agent/**/sessions/
 **/dot_pi/agent/**/npm/
 **/dot_pi/agent/fff/

@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Switch Umbriel and Noctalia between General, Performance and Eye Candy.
+
+Standalone port of detluck/performance-plus 0.2.2 for Umbriel.
+"""
+# MIT License
+#
+# Copyright (c) 2026 detluck
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+import argparse
+import fcntl
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+CONFIG = (
+    Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "umbriel"
+)
+BASE = CONFIG / "config.toml"
+STATE = CONFIG / "state/mode.json"
+RUNTIME = Path(os.environ["XDG_RUNTIME_DIR"])
+POWER = "org.freedesktop.UPower.PowerProfiles"
+
+# Load the regular configuration first, including the user's glass and flush
+# toggles. Late rules win without rewriting those files or the Noctalia theme.
+PRESETS = {
+    "performance": """
+animation.enabled = false
+animation.windows_drag.physics = false
+appearance.blur.enabled = false
+appearance.shadow.enabled = false
+appearance.corner_radius = 0
+overview.background_blur = false
+hot_corners.top_left.enabled = false
+effects.cursor = ""
+effects.border = ""
+effects.border_unfocused = false
+effects.screen = ""
+effects.screen_cast = ""
+effects.window = ""
+
+[[window_rule]]
+opacity = 1.0
+blur = false
+""",
+    "eye-candy": """
+appearance.corner_radius = 20
+appearance.blur.enabled = true
+appearance.blur.optimized = false
+appearance.shadow.enabled = true
+effects.cursor = "trail-path"
+effects.border = "pulse"
+effects.screen = "vignette"
+# Limit effect-only redraws without capping games or ordinary window updates.
+effects.max_fps = 30
+
+[[window_rule]]
+opacity = 0.75
+blur = true
+blur_optimized = false
+""",
+}
+
+
+def run(*args):
+    return subprocess.check_output(args, text=True, timeout=5).strip()
+
+
+def shell(*args):
+    return run("noctalia", "msg", *args)
+
+
+def power_profile():
+    try:
+        result = run(
+            "busctl",
+            "--system",
+            "--json=short",
+            "get-property",
+            POWER,
+            "/org/freedesktop/UPower/PowerProfiles",
+            POWER,
+            "ActiveProfile",
+        )
+    except subprocess.CalledProcessError:
+        return None  # No power profile provider on this machine.
+    return json.loads(result)["data"]
+
+
+def snapshot():
+    # Record only the switches Performance will change. The dock and widgets
+    # are normally already off. Do not accidentally turn them on afterwards.
+    settings = [
+        "shell.animation.enabled",
+        "wallpaper.enabled",
+        "osd.enabled",
+        "dock.enabled",
+        "desktop_widgets.enabled",
+    ]
+    return {
+        "enabled": [
+            key for key in settings if shell("config-get", key) == "true"
+        ],
+        "bar": json.loads(shell("status"))["barVisible"],
+        "dnd": shell("notification-dnd-status") == "on",
+        "power": power_profile(),
+    }
+
+
+def set_shell(saved, performance):
+    if not saved["dnd"]:
+        shell("notification-dnd-set", "true" if performance else "false")
+    for key in saved["enabled"]:
+        shell("config-set", key, "false" if performance else "true")
+    if saved["bar"]:
+        shell("bar-hide" if performance else "bar-show")
+    if saved["power"] and saved["power"] != "performance":
+        shell("power-set", "performance" if performance else saved["power"])
+
+
+def effect_slots():
+    # Manual effects (Mod+Ctrl+R) take precedence even after config-replace.
+    fx = json.loads(run("umbriel", "effects", "--json"))
+    yield "cursor", "", fx["cursor"]
+    for owner in fx["owners"]:
+        for slot, value in owner["slots"].items():
+            yield slot, owner.get("id") or owner["name"], value
+
+
+def manual_effects():
+    # Keep only explicit selections, never app titles or the window list.
+    return [
+        (
+            slot,
+            owner,
+            value["name"] if value["source"] == "runtime" else "",
+            value["suppressed"],
+        )
+        for slot, owner, value in effect_slots()
+        if value["source"] == "runtime" or value["suppressed"]
+    ]
+
+
+def restore_effects(saved):
+    if not saved:
+        return
+    live = {(slot, owner) for slot, owner, _ in effect_slots()}
+    for slot, owner, name, suppressed in saved:
+        if (slot, owner) not in live:
+            continue  # Closed window or disconnected monitor.
+        target = []
+        if owner:
+            target = ["--output" if slot == "screen" else "--window", owner]
+        for effect in (name, "off" if suppressed else ""):
+            if effect:
+                run("umbriel", "msg", f"effect-{slot}-set", effect, *target)
+
+
+def compositor(mode):
+    path = BASE
+    if mode != "general":
+        path = RUNTIME / f"umbriel-{mode}.toml"
+        path.write_text(
+            f"include.files = [{json.dumps(str(BASE))}]\n" + PRESETS[mode]
+        )
+    run("umbriel", "config", "validate", "-c", path)
+    run("umbriel", "config-replace", path)
+    for slot, owner, _, _ in manual_effects():
+        run(
+            "umbriel",
+            "msg",
+            f"effect-{slot}-reset",
+            *([owner] if owner else []),
+        )
+
+
+def switch(mode, current):
+    if current["mode"] == mode:
+        return
+    if current["mode"] != "general":
+        try:
+            compositor("general")
+        finally:
+            if "shell" in current:
+                set_shell(current["shell"], False)
+        STATE.unlink()
+        if (
+            current.get("session")
+            == os.stat(os.environ["UMBRIEL_SOCKET"]).st_ctime_ns
+        ):
+            restore_effects(current["effects"])
+    if mode == "general":
+        return
+
+    # Keep a recovery record across logouts: config-set and TLP outlive Umbriel.
+    state = {
+        "mode": mode,
+        "session": os.stat(os.environ["UMBRIEL_SOCKET"]).st_ctime_ns,
+        "effects": manual_effects(),
+    }
+    if mode == "performance":
+        state["shell"] = snapshot()
+    STATE.parent.mkdir(exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state))
+    tmp.replace(STATE)
+    try:
+        compositor(mode)
+        if "shell" in state:
+            set_shell(state["shell"], True)
+    except (OSError, subprocess.SubprocessError, KeyboardInterrupt):
+        switch("general", state)
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["status", "general", *PRESETS])
+    parser.add_argument(
+        "--toggle",
+        action="store_true",
+        help="Return to General if already active",
+    )
+    args = parser.parse_args()
+    with (RUNTIME / "umbriel-mode.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = (
+            json.loads(STATE.read_text())
+            if STATE.exists()
+            else {"mode": "general"}
+        )
+        mode = args.mode
+        if mode == "status":
+            print(state["mode"])
+            return
+        if args.toggle and mode == state["mode"]:
+            mode = "general"
+        switch(mode, state)
+        print(mode)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f"umbriel-mode: {exc}")

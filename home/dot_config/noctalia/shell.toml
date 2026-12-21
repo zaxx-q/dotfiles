@@ -12,9 +12,6 @@ type = "notification"
 [[control_center.shortcuts]]
 type = "power_profile"
 
-[[control_center.shortcuts]]
-type = "detluck/performance-plus:shortcut"
-
 [dock]
 enabled = false
 

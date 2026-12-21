@@ -1,14 +1,7 @@
 # Layout: the scrolling layout stays the default, with Umbriel's recommended starting width.
 # Reference: https://docs.noctalia.dev/umbriel/layout/ and /layout-scrolling/
 #
-# Gaps (8) and struts (0) are Umbriel's defaults. The niri values were gaps 1 and struts 64/64/10/10:
-#   [layout]
-#   gap = 1
-#   [layout.struts]
-#   left = 64
-#   right = 64
-#   top = 10
-#   bottom = 10
+# Keep Umbriel's 8 px gaps and no extra vertical margins (niri: 1 px gaps, 10 px top/bottom).
 # Centering behaviour matches your niri config already (center_focused = "never" is the default).
 #
 # Umbriel has three more layouts than niri: dwindle, master and stacking. Change the current workspace with
@@ -17,6 +10,11 @@
 
 [layout]
 extent_presets = [0.333, 0.5, 0.667]
+
+# Leave enough of the neighbouring columns visible to recognise them. Mod+Alt+Z removes the margins.
+[layout.struts]
+left = 64
+right = 64
 
 [layout.scrolling]
 # New columns start at half the output width (packaged value; niri's default was the same).

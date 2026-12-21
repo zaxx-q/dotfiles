@@ -9,7 +9,8 @@
 "Mod+Alt+L" = "dpms-off"  # Power off monitors
 "Mod+Ctrl+Shift+Q" = "session-quit"  # Exit session
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true }  # Toggle shortcuts inhibitor (escape hatch)
-"Mod+F12" = "spawn noctalia msg plugin 'detluck/performance-plus:service' all toggle"  # High-performance gaming and rendering profile
+"Mod+F12" = { action = "spawn umbriel-mode performance --toggle", repeat = false, allow_when_inhibited = true }  # Toggle Performance mode
+"Mod+Shift+F12" = { action = "spawn umbriel-mode eye-candy --toggle", repeat = false }  # Toggle Eye Candy mode
 
 # Monitors
 "Mod+Ctrl+A" = "output-focus-left"  # Focus left monitor
