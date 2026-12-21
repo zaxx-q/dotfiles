@@ -1,0 +1,60 @@
+# Widget placements and output IDs belong to the local GUI state.
+
+[desktop_widgets]
+enabled = false
+schema_version = 2
+
+    [desktop_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+[widget.bar]
+showCountdown = false
+type = "ycf/mawaqit:bar"
+
+[widget.bar_2]
+type = "andrewdems/vpn-manager:bar"
+
+[widget.lid-guard]
+type = "8bury/lid-guard:lid-guard"
+
+[widget.media]
+hide_album_art = true
+
+    [widget.media.actions]
+    scroll_down = "exec playerctl position 5-"
+    scroll_up = "exec playerctl position 5+"
+
+[widget.next-task]
+type = "redxtech/super-productivity:next-task"
+
+[widget.printer]
+type = "andrewdems/printers:printer"
+
+[widget.spacer_left]
+type = "spacer"
+
+[widget.spacer_right]
+type = "spacer"
+
+[widget.toggle]
+type = "cleboost/hotspot:toggle"
+
+[widget.wallpaper]
+enabled = false
+
+[widget.widget]
+type = "piero-93/thinkpad-fan:widget"
+
+[widget.widget_2]
+type = "alexander/screen-toolkit:widget"

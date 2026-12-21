@@ -20,10 +20,12 @@
 .config/mimeapps.list
 .config/mpd
 .config/mpv
+.config/noctalia
 .config/obs-studio
 .config/rmpc
 .config/satty
 .config/swayidle
+.config/systemd/user/noctalia.service
 .config/tumbler
 .config/umbriel
 .config/user-dirs.conf
@@ -33,6 +35,7 @@
 .config/zathura
 .local/share/applications
 .local/share/thumbnailers
+.local/state/noctalia
 .local/bin/dfr-first-boot
 .local/bin/dfr-launch-or-focus
 .local/bin/dfr-launch-or-focus-tui
@@ -82,7 +85,18 @@
 .config/yazi/flavors
 .config/Thunar/renamerrc
 .ssh/known_hosts.old
+
+# Noctalia: never import a live tree. GUI settings, exports and backups may
+# contain credentials. Only re-add individual, already encrypted targets.
+.cache/noctalia
+.local/share/noctalia
+.config/noctalia/settings.toml*
+.local/state/noctalia/settings.toml*
 .local/state/noctalia/plugins/data/dunarand/bookmarks/data.json.lock
+{{ if eq .chezmoi.command "add" }}
+.config/noctalia*
+.local/state/noctalia*
+{{ end }}
 
 # OBS Studio: logs, profiler data, and crash dumps
 .config/obs-studio/logs
@@ -116,6 +130,8 @@
 .config/gdrive-sync/jobs/keepass.conf.age
 .config/gh/hosts.yml
 .config/gh/hosts.yml.age
+.config/noctalia/private.toml
+.config/noctalia/private.toml.age
 .config/rclone/rclone.conf
 .config/rclone/rclone.conf.age
 .local/state/noctalia/plugins/data/dunarand/bookmarks/data.json

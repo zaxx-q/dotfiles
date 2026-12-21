@@ -1,0 +1,33 @@
+[bar.default]
+background_opacity = 0.39999999105930328
+center = [ "lid-guard", "caffeine", "group:g1", "widget_2", "toggle", "printer" ]
+end = [
+    "media",
+    "spacer_right",
+    "tray",
+    "notifications",
+    "clipboard",
+    "bar_2",
+    "network",
+    "bluetooth",
+    "volume",
+    "brightness",
+    "battery",
+    "control-center",
+    "session"
+]
+start = [ "launcher", "wallpaper", "workspaces", "spacer_left", "taskbar", "spacer_left", "bar", "widget", "next-task" ]
+
+    [bar.default.dead_zone.actions]
+    scroll_down = "exec umbriel msg window-focus-right"
+    scroll_up = "exec umbriel msg window-focus-left"
+
+    [[bar.default.capsule_group]]
+    accordion = false
+    accordion_direction = "end"
+    enabled = true
+    fill = "surface_container"
+    id = "g1"
+    members = [ "clock", "date" ]
+    opacity = 0.0
+    padding = 6.0

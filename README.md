@@ -291,6 +291,58 @@ can do the same with `home/.system/keep-readd.sh [file...]`.
   is what makes it a template that gets the current file as `.chezmoi.stdin`.
   `home/.chezmoitemplates/modify-keep` is the part that does the work.
 
+### Noctalia: defaults and GUI overrides
+
+On GUI machines, `home/dot_config/noctalia/` supplies defaults under
+`~/.config/noctalia/`. Noctalia 5.8 reads the directory's `*.toml` files in
+filename order, then `~/.local/state/noctalia/settings.toml` **last**. Tables
+merge by key; a later array replaces the whole array, even if it's empty.
+The GUI file is deliberately unmanaged. Applying the defaults won't clear
+existing GUI overrides.
+
+- `bar.toml`, `shell.toml`, `theme.toml` and `widgets.toml` hold portable
+  preferences. `config.toml` registers the custom `templates/terminal-sequences`
+  input. Don't back up the generated output.
+- `plugins.toml` holds public sources, enabled IDs and reviewed options.
+  With `secrets = true`, `encrypted_private_private.toml.age` installs as
+  `private.toml` (0600). It includes **complete** plugin arrays, not just
+  additions, plus private plugin settings, accounts, location and personal
+  actions. Keep both copies of the public entries in sync. The only managed
+  state file is the separately encrypted bookmarks plugin's `data.json`.
+- Leave per-output widget instances and their order, wallpaper paths,
+  plugin directories and other machine paths in local GUI state. Plugin
+  installations, histories, caches and backups aren't part of the restore.
+
+**Adopt on an existing desktop.** First keep a private backup of the config
+directory and GUI file outside the repo and outside Noctalia's search paths.
+Check for extra TOMLs and conflicting local edits. To preview filenames,
+then install just the defaults when ready (not services, scripts or bookmarks):
+
+```sh
+chezmoi status --include files,dirs ~/.config/noctalia
+chezmoi apply --include files,dirs ~/.config/noctalia
+noctalia config validate >/dev/null 2>&1 && printf 'Noctalia configuration valid\n'
+```
+
+For a new account use the normal bootstrap, or create `~/.config` first for
+the targeted apply. Keep the GUI file intact until you've verified the result.
+To let a default take over, remove only its corresponding override while
+Noctalia is stopped, after backing up. Keep machine-specific entries. Turning
+off `secrets` skips future deployments; it doesn't remove a previously installed
+`private.toml` or credentials already in GUI state.
+
+**Sync GUI changes.** Review changed keys locally, not in a shared terminal.
+Promote only known portable keys into the matching source TOML. Update the
+managed private file separately on a secrets-enabled machine, check it's
+0600, then use `chezmoi re-add ~/.config/noctalia/private.toml`. Verify the
+source is still encrypted. Test with and without secrets in isolated XDG
+directories, then check that adding the local state restores the same effective
+settings. Don't import either live tree with `chezmoi add` (blocked), or
+copy a whole export. **Even `noctalia config export merged --credentials omit`
+can expose passwords and API keys.** Avoid logging exports, decrypted diffs,
+or validation diagnostics containing private fields. Prefer `chezmoi status`
+for a filename-only review.
+
 ## System files
 
 chezmoi only manages `~`, so files such as `/etc/greetd/config.toml` live in
@@ -526,8 +578,8 @@ of `home/.chezmoiignore` lists them so `chezmoi add` skips them, and
 `.gitignore` is a second safety net. Your name and email aren't in the repo
 either, they live in `~/.config/chezmoi/chezmoi.toml`.
 
-Personal keys and sensitive configs (SSH keys/config, Noctalia bookmarks,
-`rclone.conf`, `gh/hosts.yml`, and the GPG secret key backup under
+Personal keys and sensitive configs (SSH keys/config, Noctalia private settings
+and bookmarks, `rclone.conf`, `gh/hosts.yml`, and the GPG secret key backup under
 `home/.system/secrets/`) are encrypted in Git using chezmoi's builtin
 [age](https://www.chezmoi.io/user-guide/encryption/age/) support:
 

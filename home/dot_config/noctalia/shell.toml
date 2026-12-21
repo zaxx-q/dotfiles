@@ -1,0 +1,117 @@
+config_version = 20
+
+[battery]
+warning_threshold = 20
+
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "power_profile"
+
+[[control_center.shortcuts]]
+type = "detluck/performance-plus:shortcut"
+
+[dock]
+enabled = false
+
+[idle]
+behavior_order = [ "lock", "screen-off", "lock-and-suspend" ]
+pre_action_fade_seconds = 4
+
+    [idle.behavior.lock]
+    action = "lock"
+    enabled = false
+    timeout = 180.0
+
+    [idle.behavior.lock-and-suspend]
+    action = "lock_and_suspend"
+    enabled = true
+    timeout = 360
+
+    [idle.behavior.screen-off]
+    action = "screen_off"
+    enabled = true
+    timeout = 60.0
+
+[lockscreen]
+blur_intensity = 0.0
+edge_smoothness = 0.29999999329447746
+fingerprint = false
+tint_intensity = 0.0
+transition_duration = 700
+
+[shell]
+clipboard_auto_paste = "off"
+clipboard_history_max_entries = 5000
+font_family = "Inter Variable"
+polkit_agent = true
+
+    [shell.greeter_sync]
+    auto_sync = true
+    privilege_command = "pkexec"
+
+    [shell.launcher]
+    layout = "simple"
+
+        [shell.launcher.providers.calculator]
+        prefix = "c"
+
+        [shell.launcher.providers.emoji]
+        prefix = "e"
+
+        [shell.launcher.providers.windows]
+        prefix = "w"
+
+    [shell.panel]
+    open_near_click_control_center = true
+
+    [shell.screenshot]
+    annotate = true
+    confirm_region = true
+    skip_annotate_on_copy_save = true
+
+    [[shell.session.actions]]
+    action = "lock"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "l"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "logout"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "e"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "lock_and_suspend"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "s"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "reboot"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "r"
+    variant = "default"
+
+    [[shell.session.actions]]
+    action = "shutdown"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "q"
+    variant = "destructive"
+
+    [[shell.session.actions]]
+    action = "reboot_uefi"
+    countdown_seconds = 0.0
+    enabled = true
+    shortcut = "u"
+    variant = "default"

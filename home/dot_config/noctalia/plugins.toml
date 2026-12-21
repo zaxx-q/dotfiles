@@ -1,0 +1,51 @@
+# Noctalia replaces arrays. The encrypted private.toml sorts after this file
+# and supplies complete enabled and source lists, including personal plugins.
+
+[plugins]
+enabled = [
+    "8bury/lid-guard",
+    "ycf/mawaqit",
+    "piero-93/thinkpad-fan",
+    "kjvdven/case-convert",
+    "umedbazarov/crashes",
+    "dunarand/bookmarks",
+    "noctalia/translator",
+    "noctalia/notes",
+    "detluck/performance-plus",
+    "samuelskovbakke/calculator-plus",
+    "abuamar142/qr-share",
+    "redxtech/super-productivity",
+    "noctalia/kaomoji"
+]
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/official-plugins"
+    name = "official"
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins"
+    name = "community"
+
+[plugin_settings."alexander/screen-toolkit"]
+result_position = "bottom_right"
+
+[plugin_settings."andrewdems/printers"]
+poll_interval_seconds = 60
+show_when_idle = true
+
+[plugin_settings."andrewdems/vpn-manager"]
+poll_interval_seconds = 30
+
+[plugin_settings."redxtech/super-productivity"]
+auto_start = true
+launch_method = "flatpak"
+poll_seconds = 5
+
+[plugin_settings."rylos/tailnet"]
+poll_interval = 30
+
+[plugin_settings."umedbazarov/crashes"]
+poll_seconds = 60
+probe_agent = false

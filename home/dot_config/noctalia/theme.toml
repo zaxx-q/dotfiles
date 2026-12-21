@@ -1,0 +1,26 @@
+[theme]
+builtin = "Ayu"
+community_palette = "ADW"
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "vibrant"
+
+    [theme.templates]
+    builtin_ids = [ "btop", "gtk3", "gtk4", "kcolorscheme", "kitty", "qt", "umbriel" ]
+    community_ids = [
+        "pi-agent",
+        "zen-browser",
+        "yapfast",
+        "zapfast",
+        "obsidian",
+        "vscode",
+        "obs",
+        "thunar",
+        "fzf",
+        "lazygit",
+        "tmux",
+        "yazi"
+    ]
+
+[wallpaper.automation]
+recursive = false

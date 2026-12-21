@@ -37,3 +37,20 @@ tags
 **/dot_pi/agent/**/models*.json
 **/dot_pi/agent/**/pim-models.json
 **/dot_pi/agent/crashes.json
+
+# Noctalia: GUI state, exports (even "credentials omit"), backups and caches
+# can contain secrets. Only reviewed defaults and two age payloads belong here.
+*noctalia*.toml*
+**/noctalia*/**
+**/*_noctalia*/**
+!/home/dot_config/noctalia/templates/
+!/home/dot_local/private_state/private_noctalia/**/
+!/home/dot_config/noctalia/bar.toml
+!/home/dot_config/noctalia/config.toml
+!/home/dot_config/noctalia/plugins.toml
+!/home/dot_config/noctalia/shell.toml
+!/home/dot_config/noctalia/theme.toml
+!/home/dot_config/noctalia/widgets.toml
+!/home/dot_config/noctalia/templates/terminal-sequences
+!/home/dot_config/noctalia/encrypted_private_private.toml.age
+!/home/dot_local/private_state/private_noctalia/plugins/data/dunarand/private_bookmarks/encrypted_private_data.json.age
