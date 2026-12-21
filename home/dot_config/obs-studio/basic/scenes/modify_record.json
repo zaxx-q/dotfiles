@@ -1,0 +1,3 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $entry := index .keep ".config/obs-studio/basic/scenes/record.json" -}}
+{{ includeTemplate "modify-keep" (dict "base" $entry.base "stdin" .chezmoi.stdin "keep" $entry.patterns) -}}

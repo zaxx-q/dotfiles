@@ -256,6 +256,12 @@ template puts the machine's own text back in just those lines:
 | `~/.config/xarchiver/xarchiverrc` | `home/dot_config/xarchiver/.xarchiverrc` | the `mainwindow=` line                                                |
 | `~/.config/fsearch/fsearch.conf`  | `home/dot_config/fsearch/.fsearch.conf`  | the `window_width=` and `window_height=` lines                        |
 
+For OBS Studio, `home/dot_config/obs-studio/` also keeps hidden copies of
+`user.ini` and `basic/scenes/{camera,record}.json`. Window geometry, dock layout,
+the last scene collection and preview zoom stay local. The recording scene's
+PipeWire restore token starts empty on a new machine, so OBS will ask you to
+select a screen.
+
 `chezmoi status` is clean while only those parts moved and `chezmoi apply` keeps
 them. The rest of the file is still managed, so any other change shows up and
 is reverted as usual. It's copied byte for byte (pi writes no newline at the end
@@ -286,7 +292,7 @@ can do the same with `home/.system/keep-readd.sh [file...]`.
 - To do the same for another file: rename its repo copy to a hidden name (chezmoi
   ignores those), add an entry to `home/.chezmoidata/keep.yaml` with that name
   and the regexes of what should be left alone, and add a `modify_` file next to
-  it, copy one of the two. `chezmoi re-add` handles it from then on. The
+  it, following an existing example. `chezmoi re-add` handles it from then on. The
   `modify_` file has no `.tmpl` ending, the `chezmoi:modify-template` line in it
   is what makes it a template that gets the current file as `.chezmoi.stdin`.
   `home/.chezmoitemplates/modify-keep` is the part that does the work.

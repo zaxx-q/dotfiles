@@ -25,3 +25,19 @@ keep:
     patterns:
       - "^window_width=.*$"
       - "^window_height=.*$"
+  ".config/obs-studio/basic/scenes/camera.json":
+    base: dot_config/obs-studio/basic/scenes/.camera.json
+    patterns:
+      - '^    "scaling_level": -?[0-9]+'
+  ".config/obs-studio/basic/scenes/record.json":
+    base: dot_config/obs-studio/basic/scenes/.record.json
+    patterns:
+      - '^    "scaling_level": -?[0-9]+'
+      - '"RestoreToken":\s*"[^"\n]*"'
+  ".config/obs-studio/user.ini":
+    base: dot_config/obs-studio/.user.ini
+    patterns:
+      - "^geometry=.*$"
+      - "^DockState=.*$"
+      - "^SceneCollection=.*$"
+      - "^SceneCollectionFile=.*$"
