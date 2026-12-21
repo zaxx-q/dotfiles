@@ -8,13 +8,14 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
-if [ -z "${NIRI_SOCKET:-}" ]; then
+if [ -z "${UMBRIEL_SOCKET:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   echo "This script is only available with the desktop environment, aborting!" >&2
   exit 1
 fi
 
 KITTY_FONT_SIZE=11
 KEYLIGHT_DEFAULT_OUTPUT="${KEYLIGHT_DEFAULT_OUTPUT:-HDMI-A-2}"
+REC_STATE="${XDG_CONFIG_HOME:-${HOME}/.config}/umbriel/state/rec.toml"
 
 # Restore from the backup if it exists. Using mv here is safe because otherwise
 # we would run cp + rm on the file resulting in the same outcome.
@@ -22,11 +23,9 @@ if [ -f "${HISTFILE}.bak" ]; then
   mv "${HISTFILE}.bak" "${HISTFILE}"
 fi
 
-perl -pi -e '
-  s|^    layout { struts|    // layout { struts|g;
-  s/^input { mouse { scroll-factor .*; }; }/input { mouse { scroll-factor 2.0; }; }/g;
-  s/^window-rule { open-maximized .*; }/window-rule { open-maximized false; }/g
-' "${XDG_CONFIG_HOME}/niri/config.kdl.local"
+# Drop the layout changes rec-start wrote (maximized windows and region struts).
+# Umbriel notices that the optional include is gone and reloads on its own.
+rm -f "${REC_STATE}"
 
 KITTY_CONFIG_LOCAL="${XDG_CONFIG_HOME}/kitty/kitty.conf.local"
 if grep -q '^font_size ' "${KITTY_CONFIG_LOCAL}"; then

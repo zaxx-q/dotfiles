@@ -13,12 +13,12 @@ inspect new upstream changes. Managed via `./run upstream:diff` and
 Changes upstream that touch these areas are skipped by default unless explicitly
 wanted:
 
-| Upstream (`nickjj/dotfriedrice`)                                                                | Local replacement / reason to skip                                   |
-| :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
-| `waybar`, `walker`, `swaybg` (bg), `swayidle`, `swaylock`, `mako` / `dunst`, `dfr-theme-set-bg` | Replaced by `niri` + `noctalia` (`noctalia dmenu` replaces `walker`) |
-| `neovim` (`lazy-lock.json`, plugins), `alacritty`, `keyd`                                       | Replaced by `kate`, `kitty`, and `kanata`                            |
-| `firefox` (`prefs.js`, `native-theme`)                                                          | Replaced by `zen-browser` (`firefox` is in Fedora `gui_skip`)        |
-| `satty`                                                                                         | Replaced by `tensaku` (`satty` is in Fedora `gui_skip`)              |
-| `gvfs-mtp`                                                                                      | Explicitly skipped                                                   |
-| Hardcoded GTK `color-scheme` / theme scripts                                                    | Managed dynamically by Noctalia                                      |
-| `dfr-tz-set`, `ymp3` (`youtube-dl`)                                                             | Not used                                                             |
+| Upstream (`nickjj/dotfriedrice`)                                                                | Local replacement / reason to skip                                      |
+| :---------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| `waybar`, `walker`, `swaybg` (bg), `swayidle`, `swaylock`, `mako` / `dunst`, `dfr-theme-set-bg` | Replaced by `umbriel` + `noctalia` (`noctalia dmenu` replaces `walker`) |
+| `neovim` (`lazy-lock.json`, plugins), `alacritty`, `keyd`                                       | Replaced by `kate`, `kitty`, and `kanata`                               |
+| `firefox` (`prefs.js`, `native-theme`)                                                          | Replaced by `zen-browser` (`firefox` is in Fedora `gui_skip`)           |
+| `satty`                                                                                         | Replaced by `tensaku` (`satty` is in Fedora `gui_skip`)                 |
+| `gvfs-mtp`                                                                                      | Explicitly skipped                                                      |
+| Hardcoded GTK `color-scheme` / theme scripts                                                    | Managed dynamically by Noctalia                                         |
+| `dfr-tz-set`, `ymp3` (`youtube-dl`)                                                             | Not used                                                                |

@@ -1,0 +1,24 @@
+# Layer rules: blur for Noctalia's shell surfaces (Umbriel's packaged rules).
+# Reference: https://docs.noctalia.dev/umbriel/layer-rules/ ; `umbriel layers` lists the live namespaces.
+#
+# Umbriel only reads its packaged config when there is no user config, so these are repeated here.
+# Not carried over: the niri rule that placed the wallpaper layer inside niri's backdrop (place-within-backdrop).
+# Umbriel mirrors the wallpaper into the overview by itself ([overview] workspace_wallpaper = true).
+
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+# The bar is 40% opaque, right at the packaged cutoff. Keep its background blurred
+# without lowering the threshold for the other shell surfaces.
+[[layer_rule]]
+match.namespace = "^noctalia-bar-"
+blur_ignore_alpha = 0.1
+
+# Panels, the dock, notifications and OSDs open over windows, so they blur the live content behind them.
+# The bar and desktop widgets sit on the wallpaper and keep the cached wallpaper blur.
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false

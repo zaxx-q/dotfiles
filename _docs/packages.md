@@ -110,20 +110,20 @@ If needed, these get automatically installed for you by DotFriedRice.
 
 ## Desktop Environment
 
-| Package                  | Description                                             |
-| :----------------------- | :------------------------------------------------------ |
-| mako                     | Lightweight notification daemon for Wayland             |
-| niri                     | A scrollable-tiling Wayland compositor                  |
-| swaybg                   | Wallpaper tool for Wayland compositors                  |
-| swayidle                 | Idle management daemon for Wayland                      |
-| swaylock                 | Screen locker for Wayland                               |
-| uwsm                     | Standalone Wayland session manager                      |
-| waybar                   | Highly customizable Wayland bar for wlroots compositors |
-| wlrctl _(AUR)_           | Utility for miscellaneous wlroots extensions            |
-| xdg-desktop-portal-gnome | GNOME backend for xdg-desktop-portal                    |
-| xdg-desktop-portal-gtk   | GTK backend for xdg-desktop-portal                      |
-| xdg-utils                | Assist applications with desktop integration tasks      |
-| xwayland-satellite       | Xwayland outside your Wayland                           |
+| Package                    | Description                                                 |
+| :------------------------- | :---------------------------------------------------------- |
+| mako                       | Lightweight notification daemon for Wayland                 |
+| swaybg                     | Wallpaper tool for Wayland compositors                      |
+| swayidle                   | Idle management daemon for Wayland                          |
+| swaylock                   | Screen locker for Wayland                                   |
+| umbriel                    | Wayland compositor (scrolling, dwindle, master, stacking)   |
+| waybar                     | Highly customizable Wayland bar for wlroots compositors     |
+| wlr-randr                  | Change output scale and position of wlroots compositors     |
+| wlrctl _(AUR)_             | Utility for miscellaneous wlroots extensions                |
+| xdg-desktop-portal-gtk     | GTK backend for xdg-desktop-portal (file chooser, settings) |
+| xdg-desktop-portal-umbriel | Umbriel backend for xdg-desktop-portal (screen capture)     |
+| xdg-utils                  | Assist applications with desktop integration tasks          |
+| xorg-xwayland              | Xwayland, Umbriel starts it on demand                       |
 
 ## Launcher
 
@@ -187,7 +187,11 @@ with a few renames (`dnsutils` -> `bind-utils`, `go-yq` -> `yq`,
 `tesseract` + `tesseract-langpack-eng`, `ttf-freefont` ->
 `gnu-free-*-fonts`, `qemu-desktop` -> `@virtualization` group,
 `pipewire-jack` -> `pipewire-jack-audio-connection-kit`,
-`qt6-multimedia-ffmpeg` -> `qt6-qtmultimedia`)
+`qt6-multimedia-ffmpeg` -> `qt6-qtmultimedia`, `xorg-xwayland` ->
+`xorg-x11-server-Xwayland`)
+
+`xdg-desktop-portal-umbriel` is not listed for Fedora. The Terra `umbriel`
+RPM requires it, so DNF installs it automatically.
 
 On Fedora, `base-devel` (Arch) / `build-essential` (Debian) is **skipped** —
 Fedora's default install already includes the necessary compiler toolchain via
@@ -213,7 +217,7 @@ that DotFriedRice enables automatically:
 | Package | Source |
 | :------ | :----- |
 
-| `niri` | COPR `yalter/niri-git` |
+| `umbriel` | Terra repository |
 | `lact` | Terra repository |
 | `satty` | Terra repository |
 | `rmpc` | Terra repository |

@@ -1,0 +1,43 @@
+# Workspaces, including Mod+1..9.
+# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
+
+[keybinds]
+
+# Workspaces
+"Mod+Shift+S" = "workspace-next"  # Focus next workspace
+"Mod+Shift+W" = "workspace-previous"  # Focus previous workspace
+"Mod+Shift+Down" = "workspace-next"  # Focus next workspace
+"Mod+Shift+Up" = "workspace-previous"  # Focus previous workspace
+"Mod+Page_Down" = "workspace-next"  # Focus next workspace
+"Mod+Page_Up" = "workspace-previous"  # Focus previous workspace
+"Mod+Shift+Alt+S" = "column-move-to-workspace-next"  # Move column to next workspace
+"Mod+Shift+Alt+W" = "column-move-to-workspace-previous"  # Move column to previous workspace
+"Mod+Shift+Alt+Down" = "column-move-to-workspace-next"  # Move column to next workspace
+"Mod+Shift+Alt+Up" = "column-move-to-workspace-previous"  # Move column to previous workspace
+"Mod+Alt+Page_Down" = "column-move-to-workspace-next"  # Move column to next workspace
+"Mod+Alt+Page_Up" = "column-move-to-workspace-previous"  # Move column to previous workspace
+"Mod+Shift+Page_Down" = "workspace-move-down"  # Move workspace down
+"Mod+Shift+Page_Up" = "workspace-move-up"  # Move workspace up
+"Mod+Ctrl+Page_Down" = "workspace-move-to-output-previous"  # Move workspace to previous monitor
+"Mod+Ctrl+Page_Up" = "workspace-move-to-output-next"  # Move workspace to next monitor
+
+# Workspace Numbers
+"Mod+1" = "workspace-switch --index 1"  # Focus workspace 1
+"Mod+2" = "workspace-switch --index 2"  # Focus workspace 2
+"Mod+3" = "workspace-switch --index 3"  # Focus workspace 3
+"Mod+4" = "workspace-switch --index 4"  # Focus workspace 4
+"Mod+5" = "workspace-switch --index 5"  # Focus workspace 5
+"Mod+6" = "workspace-switch --index 6"  # Focus workspace 6
+"Mod+7" = "workspace-switch --index 7"  # Focus workspace 7
+"Mod+8" = "workspace-switch --index 8"  # Focus workspace 8
+"Mod+9" = "workspace-switch --index 9"  # Focus workspace 9
+"Mod+Alt+1" = "column-move-to-workspace --index 1"  # Move column to workspace 1
+"Mod+Alt+2" = "column-move-to-workspace --index 2"  # Move column to workspace 2
+"Mod+Alt+3" = "column-move-to-workspace --index 3"  # Move column to workspace 3
+"Mod+Alt+4" = "column-move-to-workspace --index 4"  # Move column to workspace 4
+"Mod+Alt+5" = "column-move-to-workspace --index 5"  # Move column to workspace 5
+"Mod+Alt+6" = "column-move-to-workspace --index 6"  # Move column to workspace 6
+"Mod+Alt+7" = "column-move-to-workspace --index 7"  # Move column to workspace 7
+"Mod+Alt+8" = "column-move-to-workspace --index 8"  # Move column to workspace 8
+"Mod+Alt+9" = "column-move-to-workspace --index 9"  # Move column to workspace 9

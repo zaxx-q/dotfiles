@@ -1,0 +1,38 @@
+# Applications, tools and pointer helpers.
+# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
+
+[keybinds]
+
+# Pointer
+"Mod+J" = { action = "spawn wl-kbptr -o modes=floating,click -o mode_floating.source=detect", repeat = false }  # Click a detected target
+"Mod+Alt+J" = { action = "spawn wl-kbptr -o modes=tile,bisect", repeat = false }  # Click anywhere (grid)
+
+# Applications
+"Mod+Return" = "spawn kitty --single-instance"  # Terminal
+"Mod+Alt+Return" = "spawn kitty --single-instance --class=dfr.floating.kitty"  # Terminal (floating)
+"Mod+Alt+G" = "spawn thunar"  # File manager
+"Mod+Shift+G" = { action = "spawn dbus-run-session thunar --name=dfr.floating.thunar downloads", repeat = false }  # File manager (floating)
+"Mod+G" = { action = '''spawn choice=$(zoxide query -l | noctalia dmenu -p 'zoxide'); if [ -n "$choice" ]; then zoxide add "$choice"; thunar "$choice"; fi''', repeat = false }  # File manager (zoxide)
+"Mod+H" = { action = "spawn noctalia msg panel-toggle dunarand/bookmarks:panel search", repeat = false }  # Bookmarks panel
+"Mod+Ctrl+P" = "spawn dfr-launch-or-focus keepassxc"  # Passwords
+"Mod+B" = "spawn launch-or-cycle zen:zen-browser"  # Browser
+"Mod+Alt+B" = "spawn zen-browser -P ${BROWSER_ISOLATED_PROFILE:-isolated}"  # Browser (isolated profile)
+"Mod+Shift+M" = "spawn dfr-launch-or-focus-tui kew"  # Music
+"Mod+N" = "spawn noctalia msg panel-toggle noctalia/notes:panel"  # Notes
+"Mod+K" = { action = "spawn noctalia msg panel-toggle samuelskovbakke/calculator-plus:panel", repeat = false }  # Calculator
+"Ctrl+Shift+Escape" = { action = "spawn dfr-launch-or-focus-tui monitor", repeat = false }  # System health
+
+# Tools
+"Mod+F4" = "spawn umbriel-window-info"  # Window info
+"Mod+P" = "spawn noctalia msg caffeine-toggle"  # Toggle caffeine
+"Mod+Semicolon" = { action = "spawn compose-picker", repeat = false }  # Compose key cheatsheet
+"Mod+I" = { action = '''spawn sentinel='🔍'; query=$(printf '%s\n' "$sentinel" | noctalia dmenu -p 'Ask Google AI'); if [ -z "$query" ] || [ "$query" = "$sentinel" ]; then exit 0; fi; encoded=$(jq -rn --arg q "$query" '$q|@uri'); xdg-open "https://www.google.com/search?q=${encoded}&udm=50"''', repeat = false }  # Ask Google AI
+"Mod+Alt+I" = { action = '''spawn sentinel='🔍'; query=$(printf '%s\n' "$sentinel" | noctalia dmenu -p 'Search Google'); if [ -z "$query" ] || [ "$query" = "$sentinel" ]; then exit 0; fi; encoded=$(jq -rn --arg q "$query" '$q|@uri'); xdg-open "https://www.google.com/search?q=${encoded}"''', repeat = false }  # Search Google
+"Mod+Alt+P" = "spawn noctalia msg plugin 8bury/lid-guard:lid-guard-service all toggle"  # Toggle Lid Guard
+"Ctrl+Grave" = "spawn AIPromptBridge --trigger textedit"  # AI Prompt Bridge: text edit
+"Ctrl+Shift+Grave" = "spawn AIPromptBridge --trigger textedit-clipboard"  # AI Prompt Bridge: text edit (clipboard)
+"Ctrl+Alt+X" = "spawn AIPromptBridge --trigger snip"  # AI Prompt Bridge: snip
+"Ctrl+Alt+A" = "spawn AIPromptBridge --trigger audio"  # AI Prompt Bridge: audio
+"Mod+Alt+V" = { action = "spawn autotype -d 3", repeat = false }  # Type text in clipboard
+"Mod+Shift+V" = { action = "spawn autotype -P -d 3", repeat = false }  # Type whatever selected text

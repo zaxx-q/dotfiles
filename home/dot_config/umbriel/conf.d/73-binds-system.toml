@@ -1,0 +1,26 @@
+# Session control and monitors.
+# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
+
+[keybinds]
+
+# System
+"Mod+L" = "spawn noctalia msg session lock"  # Lock screen
+"Mod+Alt+L" = "dpms-off"  # Power off monitors
+"Mod+Ctrl+Shift+Q" = "session-quit"  # Exit session
+"Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true }  # Toggle shortcuts inhibitor (escape hatch)
+"Mod+F12" = "spawn noctalia msg plugin 'detluck/performance-plus:service' all toggle"  # High-performance gaming and rendering profile
+
+# Monitors
+"Mod+Ctrl+A" = "output-focus-left"  # Focus left monitor
+"Mod+Ctrl+S" = "output-focus-down"  # Focus lower monitor
+"Mod+Ctrl+W" = "output-focus-up"  # Focus upper monitor
+"Mod+Ctrl+D" = "output-focus-right"  # Focus right monitor
+"Mod+Ctrl+Alt+A" = "column-move-to-output-left"  # Move column to left monitor
+"Mod+Ctrl+Alt+S" = "column-move-to-output-down"  # Move column to lower monitor
+"Mod+Ctrl+Alt+W" = "column-move-to-output-up"  # Move column to upper monitor
+"Mod+Ctrl+Alt+D" = "column-move-to-output-right"  # Move column to right monitor
+"Mod+Shift+Equal" = "spawn output-scale +"  # Increase focused monitor scale
+"Mod+Shift+Minus" = "spawn output-scale -"  # Decrease focused monitor scale
+"Mod+Ctrl+M" = "spawn output-toggle-mouse-lock"  # Toggle output mouse hard lock
+"Mod+Ctrl+Shift+M" = "spawn output-toggle-mouse-lock --soft"  # Toggle output mouse soft lock

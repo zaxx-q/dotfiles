@@ -8,12 +8,57 @@
 #   output-scale +  # Scale up in 0.25 increments
 #   output-scale -  # Scale down in 0.25 increments
 
-if [ -z "${NIRI_SOCKET:-}" ]; then
+if [ -z "${UMBRIEL_SOCKET:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   echo "This script is only available with the desktop environment, aborting!" >&2
   exit 1
 fi
 
-readonly SCALES=(1.0 1.25 1.5 1.75 2.0 2.5 3.0 4.0 5.0)
+# Umbriel accepts output scales from 0.25 to 4. Changes are applied with
+# wlr-randr (wlr-output-management), so they last until the session ends or
+# something else changes the output.
+readonly SCALES=(1.0 1.25 1.5 1.75 2.0 2.5 3.0 4.0)
+
+outputs_state() {
+  # Umbriel lists its outputs as an array. Reshape the enabled ones into an
+  # object keyed by output name so the lookups below stay simple.
+  umbriel outputs --json | jq '
+    map(select(.enabled))
+    | map({
+        key: .name,
+        value: {
+          logical: {
+            x: .position.x,
+            y: .position.y,
+            width: .logical_size.width,
+            height: .logical_size.height,
+            scale: .scale
+          }
+        }
+      })
+    | from_entries
+  '
+}
+
+focused_output_name() {
+  umbriel outputs --json | jq --raw-output '.[] | select(.focused) | .name'
+}
+
+wait_for_scale() {
+  # wlr-randr returns once the compositor has answered. Give the output state
+  # a moment to settle so the new logical size can be read back.
+  local name="${1}"
+  local wanted
+  wanted="$(scale_to_int "${2}")"
+
+  for _ in {1..20}; do
+    local current
+    current="$(outputs_state | jq --raw-output --arg output "${name}" '.[$output].logical.scale')"
+    [ "$(scale_to_int "${current}")" == "${wanted}" ] && return 0
+    sleep 0.05
+  done
+
+  return 0
+}
 
 scale_to_int() {
   # Convert scale string such as 1.5 or 1 to an integer (150, 100).
@@ -101,7 +146,7 @@ position_outputs() {
     ((y >= old_y + old_h)) && new_y=$((y + dy))
 
     if [[ "${new_x}" != "${x}" || "${new_y}" != "${y}" ]]; then
-      niri msg output "${name}" position set "${new_x}" "${new_y}"
+      wlr-randr --output "${name}" --pos "${new_x},${new_y}"
     fi
 
   done < <(
@@ -150,10 +195,10 @@ adjust_scale() {
 
 main() {
   local state_before
-  state_before="$(niri msg --json outputs)"
+  state_before="$(outputs_state)"
 
   local focused_output
-  focused_output="$(niri msg --json focused-output | jq -r '.name')"
+  focused_output="$(focused_output_name)"
 
   read -r old_x old_y old_w old_h current_scale <<<"$(get_output_geometry "${state_before}" "${focused_output}")"
 
@@ -166,10 +211,15 @@ main() {
     exit 1
   fi
 
-  niri msg output "${focused_output}" scale "${new_scale}"
+  if ! wlr-randr --output "${focused_output}" --scale "${new_scale}"; then
+    notify-send "Output ${focused_output} scale: ${new_scale}x was rejected"
+    exit 1
+  fi
+
+  wait_for_scale "${focused_output}" "${new_scale}"
 
   local state_after
-  state_after="$(niri msg --json outputs)"
+  state_after="$(outputs_state)"
 
   read -r new_w new_h <<<"$(get_output_size "${state_after}" "${focused_output}")"
 

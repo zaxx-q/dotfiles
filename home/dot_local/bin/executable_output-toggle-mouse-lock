@@ -7,13 +7,13 @@
 # Examples:
 #   output-toggle-mouse-lock          # Fully lock your cursor to the focused monitor.
 #   output-toggle-mouse-lock --soft   # Allow crossing over with enough cursor velocity.
-#   DEBUG=1 output-toggle-mouse-lock  # Show raw niri msg output commands.
+#   DEBUG=1 output-toggle-mouse-lock  # Show raw wlr-randr commands.
 
 set -o errexit
 set -o pipefail
 set -o nounset
 
-if [ -z "${NIRI_SOCKET:-}" ]; then
+if [ -z "${UMBRIEL_SOCKET:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   echo "This script is only available with the desktop environment, aborting!" >&2
   exit 1
 fi
@@ -26,17 +26,36 @@ MOUSE_TOGGLE_LOCK_SOFT="${MOUSE_TOGGLE_LOCK_SOFT:-60}"
 MODE="hard"
 [ "${1:-}" == "--soft" ] && MODE="soft"
 
-FOCUSED_OUTPUT="$(niri msg --json focused-output | jq --raw-output '.name')"
-OUTPUTS="$(niri msg --json outputs)"
+FOCUSED_OUTPUT="$(umbriel outputs --json | jq --raw-output '.[] | select(.focused) | .name')"
+
+# Umbriel lists its outputs as an array. Reshape the enabled ones into an
+# object keyed by output name so the lookups below stay simple.
+OUTPUTS="$(
+  umbriel outputs --json | jq '
+    map(select(.enabled))
+    | map({
+        key: .name,
+        value: {
+          logical: {
+            x: .position.x,
+            y: .position.y,
+            width: .logical_size.width,
+            height: .logical_size.height
+          }
+        }
+      })
+    | from_entries
+  '
+)"
 
 set_output() {
   local output="${1}"
   local x="${2}"
   local y="${3}"
 
-  # Use -- so negative coordinates are treated as arguments, otherwise niri
-  # will think -60 is a flag.
-  local cmd=(niri msg output "${output}" position set -- "${x}" "${y}")
+  # The position is a separate argument, so a negative value such as -60,0 is
+  # read as the value of --pos and not as a flag.
+  local cmd=(wlr-randr --output "${output}" --pos "${x},${y}")
 
   [ "${DEBUG:-}" == 1 ] && printf "%s\n" "${cmd[*]}"
 

@@ -3,9 +3,10 @@
 # that templates still render if someone runs `chezmoi apply` before `init`.
 # Anything in chezmoi.toml wins over these.
 
-# Start niri from ~/.config/zsh/.zprofile after logging in on a TTY. Leave this
-# off when a display / login manager launches the niri-uwsm session for you.
-autostart_niri: false
+# Start Umbriel (`exec start-umbriel`) from ~/.config/zsh/.zprofile after logging
+# in on tty1. Leave this off when a display / login manager (greetd + the
+# Noctalia greeter) launches the Umbriel session for you.
+autostart_umbriel: false
 
 # Decrypt personal keys and private files using age (chezmoi).
 secrets: false

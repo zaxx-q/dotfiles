@@ -48,7 +48,7 @@
 {{- $signingkey := promptStringOnce . "signingkey" "GPG signing key ID for git (leave empty to skip)" "" -}}
 {{- $gui := false -}}
 {{- if $guiEligible -}}
-{{-   $gui = promptBoolOnce . "gui" "Set up the niri desktop environment and GUI apps" true -}}
+{{-   $gui = promptBoolOnce . "gui" "Set up the Umbriel desktop environment and GUI apps" true -}}
 {{- end -}}
 {{- $secrets := promptBoolOnce . "secrets" "Decrypt personal keys and private files (requires age passphrase)" false -}}
 
@@ -105,7 +105,7 @@
 # runs again. Everything that can be overridden is in home/.chezmoidata/.
 # For example:
 #
-#   autostart_niri = true
+#   autostart_umbriel = true
 #
 #   [data.packages.fedora]
 #     cli_extras = ["keyd", "trans", "earlyoom"]

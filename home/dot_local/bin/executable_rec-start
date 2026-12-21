@@ -3,15 +3,19 @@
 #
 # Examples:
 #   rec-start -s  # Scales display output (zoom in)
-#   rec-start -r  # Sets niri struts to capture a 1080p region
+#   rec-start -r  # Sets layout struts to capture a 1080p region
 #   rec-start -o  # Launches and positions OBS
 #   rec-start -e  # Exit after helping prevent secrets from being leaked
+#
+# The region defaults to 1920x1080 and can be changed with REC_REGION_WIDTH and
+# REC_REGION_HEIGHT. Umbriel layout changes are written to the optional include
+# ~/.config/umbriel/state/rec.toml, which rec-stop removes again.
 
 set -o errexit
 set -o pipefail
 set -o nounset
 
-if [ -z "${NIRI_SOCKET:-}" ]; then
+if [ -z "${UMBRIEL_SOCKET:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   echo "This script is only available with the desktop environment, aborting!" >&2
   exit 1
 fi
@@ -23,6 +27,9 @@ EXIT_EARLY=
 
 KITTY_FONT_SIZE=20
 KEYLIGHT_DEFAULT_OUTPUT="${KEYLIGHT_DEFAULT_OUTPUT:-HDMI-A-2}"
+REC_REGION_WIDTH="${REC_REGION_WIDTH:-1920}"
+REC_REGION_HEIGHT="${REC_REGION_HEIGHT:-1080}"
+REC_STATE="${XDG_CONFIG_HOME:-${HOME}/.config}/umbriel/state/rec.toml"
 
 _usage() {
   cat <<EOF
@@ -89,36 +96,50 @@ else
 fi
 dfr-reload-app kitty
 
-NIRI_CONFIG_SCALE=
-if [ "${SCALE}" == "1" ]; then
-  NIRI_CONFIG_SCALE="s/^input { mouse { scroll-factor .*; }; }/input { mouse { scroll-factor 1.0; }; }/g;"
-fi
+# Umbriel has no config file that a script edits in place. Everything below goes
+# into one generated file that config.toml includes when it exists, so removing
+# it (rec-stop) restores the normal config.
+mkdir -p "$(dirname "${REC_STATE}")"
 
-NIRI_CONFIG_REGION=
-if [ "${REGION}" == "1" ]; then
+{
+  printf '# Written by rec-start, removed by rec-stop.\n\n'
 
-  # In my config.kdl.local file I have this line in my primary output's config:
-  #
-  # // layout { struts { left 949; right 949; top 6; bottom 1031; }; }
-  #
-  # These values are optimized for a 4k display with a 1080p region. The idea
-  # is we create struts to force tiled windows into this area. You can use
-  # whatever values you want, that's why I left this regex to be greedy.
-  NIRI_CONFIG_REGION="s|^    // layout { struts|    layout { struts|g;"
-fi
+  # New windows fill the capture area (the old "open-maximized").
+  printf '[[window_rule]]\n'
+  printf 'default_maximize = true\n'
 
-perl -pi -e "
-  ${NIRI_CONFIG_REGION}
-  ${NIRI_CONFIG_SCALE}
-  s/^window-rule { open-maximized .*; }/window-rule { open-maximized true; }/g
-" "${XDG_CONFIG_HOME}/niri/config.kdl.local"
+  if [ "${REGION}" == "1" ]; then
+    # Struts force tiled windows into a REC_REGION_WIDTH x REC_REGION_HEIGHT
+    # region at the top center of the focused output. Umbriel applies struts
+    # per workspace rule, so rules for workspace positions 1 to 9 on that
+    # output keep any other output untouched.
+    read -r OUTPUT_NAME OUTPUT_WIDTH OUTPUT_HEIGHT <<<"$(
+      umbriel outputs --json |
+        jq --raw-output '.[] | select(.focused) | "\(.name) \(.logical_size.width) \(.logical_size.height)"'
+    )"
 
-# Give niri a moment to pick up the adjusted config.
-if [ "${REGION}" == "1" ]; then
-  sleep 0.5
-fi
+    STRUT_LEFT=$(((OUTPUT_WIDTH - REC_REGION_WIDTH) / 2))
+    ((STRUT_LEFT < 0)) && STRUT_LEFT=0
+    STRUT_RIGHT=$((OUTPUT_WIDTH - REC_REGION_WIDTH - STRUT_LEFT))
+    ((STRUT_RIGHT < 0)) && STRUT_RIGHT=0
+    STRUT_BOTTOM=$((OUTPUT_HEIGHT - REC_REGION_HEIGHT))
+    ((STRUT_BOTTOM < 0)) && STRUT_BOTTOM=0
 
-# Scaling should happen after the niri config gets adjusted.
+    for INDEX in {1..9}; do
+      printf '\n[[workspace]]\n'
+      printf 'index = %s\n' "${INDEX}"
+      printf 'output = "%s"\n' "${OUTPUT_NAME}"
+      printf 'layout.struts = { left = %s, right = %s, top = 0, bottom = %s }\n' \
+        "${STRUT_LEFT}" "${STRUT_RIGHT}" "${STRUT_BOTTOM}"
+    done
+  fi
+} >"${REC_STATE}.tmp"
+mv "${REC_STATE}.tmp" "${REC_STATE}"
+
+# Give Umbriel a moment to pick up the new file.
+sleep 0.5
+
+# Scaling should happen after the layout config gets adjusted.
 if [ "${SCALE}" == "1" ]; then
   output-scale 3.0
 fi
@@ -126,19 +147,26 @@ fi
 # Launch and position OBS.
 if [ "${OBS}" == "1" ]; then
   if ! pgrep obs >/dev/null 2>&1; then
-    niri msg action spawn -- obs
+    setsid --fork obs
   fi
 
-  # OBS takes a little while to start, without this the ID is empty below.
-  # I'm sure there's a better way to do this by looking at an event steam or
-  # process list in a loop but this works for now.
-  sleep 2
+  # OBS takes a little while to start, so wait for its window to show up.
+  OBS_ID=
+  for _ in {1..40}; do
+    OBS_ID="$(
+      umbriel windows --json |
+        jq --raw-output '[.[] | select(.app_id == "com.obsproject.Studio")] | last | .id // empty'
+    )"
+    [ -n "${OBS_ID}" ] && break
+    sleep 0.5
+  done
 
-  OBS_ID=$(niri msg --json windows |
-    jq --raw-output --exit-status '.[] | select(.app_id == "com.obsproject.Studio") | .id')
-
-  niri msg action focus-window --id "${OBS_ID}"
-  niri msg action move-window-to-monitor-right
+  if [ -n "${OBS_ID}" ]; then
+    umbriel msg window-focus "${OBS_ID}"
+    umbriel msg window-move-to-output-right
+  else
+    echo "OBS did not open a window within 20 seconds, position it yourself." >&2
+  fi
 fi
 
 # Provide keylight.
@@ -159,8 +187,8 @@ Plan to switch between tmux sessions?
 Going to use a browser?
   - Close your current browser instances at your discretion
   - Open one with an isolated profile
-    - Example: niri msg action spawn -- firefox -P "isolated"
-      - Mod+Ctrl+Shift+Alt+B is mapped by default to do this
+    - Example: umbriel msg spawn firefox -P isolated
+      - Mod+Alt+B opens the isolated Zen Browser profile
 
 Various tips:
   - Use CTRL + L instead of running clear to clear your screen as needed

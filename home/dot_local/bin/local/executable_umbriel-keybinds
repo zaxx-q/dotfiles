@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Searchable Umbriel shortcut reference using Noctalia's dmenu.
+
+Reads the binds from the files Umbriel itself loads (the `[include]` lists of
+~/.config/umbriel/config.toml, in merge order, later files win). A bind's
+title is the trailing `# comment` on its line and its group is the `# Category`
+comment above it. The chosen entry runs through `umbriel msg`.
+
+`umbriel-keybinds --list` prints the menu instead of showing it.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shlex
+import subprocess
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+CONFIG_DIR = (
+    Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    / "umbriel"
+)
+MAX_INCLUDE_DEPTH = 32  # The limit Umbriel itself applies.
+MAX_CHORD_WIDTH = 34
+
+# A quoted key at the start of a line, like `"Mod+Space" =`.
+KEY_RE = re.compile(r"""^\s*("(?:[^"\\]|\\.)*"|'[^']*')\s*=""")
+SUBMAP_CHORD_RE = re.compile(r"^submap\[([^\]]+)\]\s*,\s*(.+)$")
+# An action name and the rest of its line. Umbriel's space is " \t\n\r".
+ACTION_RE = re.compile(r"[ \t\n\r]*([^ \t\n\r]+)(?:[ \t\n\r]+(.*))?", re.DOTALL)
+# Actions that take the rest of the line as a shell command, quoting included.
+COMMAND_ACTIONS = ("spawn", "spawn-floating")
+
+
+@dataclass
+class Bind:
+    chord: str
+    action: str
+    title: str
+    category: str
+
+
+def split_comment(line: str) -> tuple[str, str]:
+    """Split a TOML line into its code and its trailing comment."""
+    quote = ""
+    i = 0
+    while i < len(line):
+        char = line[i]
+        if quote:
+            if quote == '"' and char == "\\":
+                i += 2
+                continue
+            if char == quote:
+                quote = ""
+        elif char in "\"'":
+            quote = char
+        elif char == "#":
+            return line[:i], line[i + 1 :].strip()
+        i += 1
+    return line, ""
+
+
+def scan_titles(text: str) -> dict[str, tuple[str, str]]:
+    """Map each chord of a file's [keybinds] table to (title, category)."""
+    found: dict[str, tuple[str, str]] = {}
+    in_binds = False
+    category = ""
+    after_blank = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            after_blank = True
+            continue
+        was_after_blank, after_blank = after_blank, False
+        if stripped.startswith("["):
+            in_binds = split_comment(stripped)[0].strip() == "[keybinds]"
+            category = ""
+            after_blank = True  # A comment right under the header is a group.
+            continue
+        if not in_binds:
+            continue
+        if stripped.startswith("#"):
+            note = stripped.lstrip("#").strip()
+            # A comment after a blank line names the group that follows. The
+            # `# NOTE:` and `# (dropped)` remarks are not group names.
+            if was_after_blank and note and not note.startswith(("NOTE", "(")):
+                category = note
+            continue
+        match = KEY_RE.match(line)
+        if match is None:
+            continue
+        try:
+            chord = next(iter(tomllib.loads(f"{match.group(1)} = 0")))
+        except tomllib.TOMLDecodeError:
+            continue
+        found[chord] = (split_comment(line)[1], category)
+    return found
+
+
+def resolve_include(including: Path, name: str) -> Path:
+    path = Path(os.path.expandvars(name)).expanduser()
+    return path if path.is_absolute() else including.parent / path
+
+
+def include_names(data: dict) -> list[str]:
+    """Required includes first, then optional ones, like Umbriel merges them."""
+    include = data.get("include")
+    if not isinstance(include, dict):
+        return []
+    optional = include.get("optional")
+    lists = [
+        include.get("files"),
+        optional.get("files") if isinstance(optional, dict) else None,
+    ]
+    return [
+        name
+        for files in lists
+        if isinstance(files, list)
+        for name in files
+        if isinstance(name, str)
+    ]
+
+
+def action_text(value: object) -> str | None:
+    if isinstance(value, dict):
+        value = value.get("action")
+    return value if isinstance(value, str) and value.strip() else None
+
+
+def collect(
+    path: Path, binds: dict[str, Bind], seen: set[Path], depth: int = 0
+) -> None:
+    """Add the binds of `path` and of its includes; later binds replace."""
+    path = path.resolve()
+    if path in seen or depth > MAX_INCLUDE_DEPTH:
+        return
+    seen.add(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+        data = tomllib.loads(text)
+    except OSError:
+        return  # A missing optional include is normal.
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as err:
+        print(f"umbriel-keybinds: skipping {path}: {err}", file=sys.stderr)
+        return
+
+    for name in include_names(data):
+        collect(resolve_include(path, name), binds, seen, depth + 1)
+
+    section = data.get("keybinds")
+    if not isinstance(section, dict):
+        return
+    titles = scan_titles(text)
+    for chord, value in section.items():
+        action = action_text(value)
+        if action is None:
+            continue
+        title, category = titles.get(chord, ("", ""))
+        binds.pop(chord, None)  # The winning bind takes the later position.
+        binds[chord] = Bind(chord, action, title or action.strip(), category)
+
+
+def submap_entry_chords(binds: dict[str, Bind]) -> dict[str, str]:
+    """Map each submap name to the chord that enters it."""
+    entries: dict[str, list[str]] = {}
+    for bind in binds.values():
+        words = bind.action.split()
+        if len(words) == 2 and words[0] == "submap" and words[1] != "reset":
+            entries.setdefault(words[1], []).append(bind.chord)
+    return {name: " / ".join(chords) for name, chords in entries.items()}
+
+
+def is_submap_exit(bind: Bind) -> bool:
+    return bind.action.split() == ["submap", "reset"]
+
+
+def display_chord(chord: str, entries: dict[str, str]) -> str:
+    """Write `submap[layout],S` as `Mod+Ctrl+L, S` when the entry is known."""
+    match = SUBMAP_CHORD_RE.match(chord)
+    if match is None:
+        return chord
+    name, key = match.groups()
+    return f"{entries[name]}, {key}" if name in entries else f"[{name}] {key}"
+
+
+def build_menu(binds: dict[str, Bind]) -> dict[str, Bind]:
+    """Return the menu lines and the bind each one stands for."""
+    entries = submap_entry_chords(binds)
+    shown = [
+        (display_chord(bind.chord, entries), bind)
+        for bind in binds.values()
+        if not is_submap_exit(bind)
+    ]
+    longest = max((len(chord) for chord, _ in shown), default=0)
+    width = min(longest, MAX_CHORD_WIDTH)
+    menu: dict[str, Bind] = {}
+    for chord, bind in shown:
+        # Put both key and description in every entry: Noctalia dmenu filters
+        # either, and the group name lets you filter by topic.
+        line = f"{chord:<{width}} {bind.title}"
+        if bind.category:
+            line += f"  ·  {bind.category}"
+        menu[line if line not in menu else f"{line}  ({bind.chord})"] = bind
+    return menu
+
+
+def msg_command(action: str) -> list[str] | None:
+    """Build the `umbriel msg` command that runs a bind's action."""
+    match = ACTION_RE.match(action)
+    if match is None:
+        return None
+    name, rest = match.group(1), match.group(2) or ""
+    if name in COMMAND_ACTIONS:
+        # Keep the command's own quoting and escapes for the shell.
+        return ["umbriel", "msg", name, *([rest] if rest else [])]
+    try:
+        return ["umbriel", "msg", *shlex.split(action)]
+    except ValueError:
+        return None
+
+
+def main() -> int:
+    binds: dict[str, Bind] = {}
+    collect(CONFIG_DIR / "config.toml", binds, set())
+
+    menu = build_menu(binds)
+    if not menu:
+        print("No Umbriel shortcuts found.", file=sys.stderr)
+        return 1
+
+    text = "\n".join(menu) + "\n"
+    if sys.argv[1:] == ["--list"]:
+        sys.stdout.write(text)
+        return 0
+
+    selection = subprocess.run(
+        ["noctalia", "dmenu", "--prompt", "Search keyboard shortcuts"],
+        input=text,
+        text=True,
+        stdout=subprocess.PIPE,
+        check=False,
+    ).stdout.rstrip("\n")
+
+    if not selection:
+        return 0  # The menu was dismissed.
+
+    bind = menu.get(selection)
+    command = msg_command(bind.action) if bind else None
+    if command is None:
+        print("Selected shortcut is no longer available.", file=sys.stderr)
+        return 1
+
+    return subprocess.run(command, check=False).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

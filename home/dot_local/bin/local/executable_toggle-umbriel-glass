@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Toggle "glass" styling (translucent windows with blur) for every window.
+#
+# The styling is a window rule in ~/.config/umbriel/state/glass.toml, an
+# optional include of config.toml. The file exists while glass is on, so the
+# choice survives a compositor restart and the managed config is never edited.
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+state_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/umbriel/state"
+state_file="${state_dir}/glass.toml"
+
+mkdir -p "${state_dir}"
+
+if [[ -e "${state_file}" ]]; then
+  rm -f "${state_file}"
+  status="disabled"
+else
+  temporary="$(mktemp "${state_dir}/.glass.toml.XXXXXX")"
+  trap 'rm -f "${temporary}"' EXIT
+  cat >"${temporary}" <<'EOF'
+# Managed by toggle-umbriel-glass. Do not edit.
+[[window_rule]]
+opacity = 0.75
+blur = true
+EOF
+  mv "${temporary}" "${state_file}"
+  trap - EXIT
+  status="enabled"
+fi
+
+# Umbriel reports a rejected config in its own banner, the reload itself
+# does not fail.
+umbriel msg config-reload
+
+notify-send "Umbriel glass styling ${status}" 2>/dev/null || true
+printf 'Umbriel glass styling %s.\n' "${status}"

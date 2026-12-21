@@ -10,10 +10,10 @@ set -o nounset
 
 APP="${1}"
 
-# Gets an app's last opened instance id, it's "null" if nothing is open.
+# Gets an app's last listed window id, it's empty if nothing is open.
 APP_ID=$(
-  niri msg --json windows |
-    jq --arg app "${APP}" '
+  umbriel windows --json |
+    jq --raw-output --arg app "${APP}" '
     [
       .[]
       | select(
@@ -22,19 +22,21 @@ APP_ID=$(
           | endswith($app | ascii_downcase)
         )
     ]
-    [-1]
-    | .id
+    | last
+    | .id // empty
   '
 )
 
-if [ "${APP_ID}" == "null" ]; then
+if [ -z "${APP_ID}" ]; then
   # We shift here so that $@ has all of the arguments but not the app name.
   shift
 
   # APP supports a shortname or reverse DNS id, so extract the last segment.
   SPAWN_APP="${APP##*.}"
 
-  uwsm-app -- "${SPAWN_APP}" "$@"
+  # Umbriel puts what its keybinds spawn into a systemd scope. Detach so this
+  # script returns at once even when it is run from a terminal.
+  setsid --fork "${SPAWN_APP}" "$@"
 else
-  niri msg action focus-window --id "${APP_ID}"
+  umbriel msg window-focus "${APP_ID}"
 fi

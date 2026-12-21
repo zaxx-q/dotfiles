@@ -1,0 +1,20 @@
+# Screenshots, screen casting and capture helpers.
+# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
+
+[keybinds]
+
+# Screenshots & Capture
+"Print" = "spawn noctalia msg screenshot-region"  # Screenshot (region)
+"Mod+Print" = "spawn noctalia msg screenshot-region --save-to-file --no-copy-to-clipboard --no-pipe-to-command --no-annotate --no-confirm-region"  # Save screenshot (region)
+"Ctrl+Shift+Print" = "spawn noctalia msg screenshot-fullscreen"  # Screenshot (screen)
+"Shift+Print" = "spawn noctalia msg screenshot-window"  # Screenshot (window)
+"Ctrl+Print" = "spawn tensaku --capture"  # Screenshot and annotate
+"Mod+O" = "spawn wayscriber --active"  # Annotation tool
+"Mod+Y" = "screencast-set-window"  # Cast focused window
+"Mod+M" = { action = "spawn output-mirror", repeat = false }  # Mirror focused output
+"Mod+U" = "spawn pin-to-screen --noctalia"  # Pin to screen (frozen)
+"Mod+Alt+U" = "spawn pin-to-screen"  # Select region to float / pin to screen
+"Mod+Shift+Print" = "spawn noctalia msg screenshot-region --confirm-region"  # Screenshot: keyboard selection
+"Alt+Print" = "spawn screen-toolkit"  # Screen Toolkit
+"Mod+Alt+C" = "spawn launch-or-cycle zapfast"  # Open default chat app

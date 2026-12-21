@@ -1,7 +1,10 @@
 # shellcheck shell=bash
 # shellcheck disable=SC1091
 
-# This file runs once at login if something triggers it (like niri-session or in TTY)
+# This file runs once at login if something triggers it (like start-umbriel or in TTY).
+# start-umbriel enters a noninteractive login shell to read it, so everything
+# exported here (including env.sh) ends up in the Umbriel session, its systemd
+# user manager and D-Bus activation environment.
 . "${HOME}/.config/zsh/env.sh"
 
 # Load local settings if they exist.
@@ -11,9 +14,13 @@ if [ -f "${HOME}/.config/zsh/.zprofile.local" ]; then . "${HOME}/.config/zsh/.zp
 export HOMEBREW_NO_ANALYTICS="1"
 eval "$({{ if eq .chezmoi.arch "arm64" }}/opt/homebrew{{ else }}/usr/local{{ end }}/bin/brew shellenv)"
 {{ end -}}
-{{ if .autostart_niri }}
-# Start niri after logging in.
-if uwsm check may-start; then exec uwsm start -- niri.desktop; fi
+{{ if .autostart_umbriel }}
+# Start Umbriel after logging in on tty1. start-umbriel re-enters this login
+# shell (with UMBRIEL_LOGIN_REENTRY=1) to read the profile, so skip it then.
+if [ -z "${UMBRIEL_LOGIN_REENTRY:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ] &&
+  [ "${XDG_VTNR:-}" = "1" ] && command -v start-umbriel >/dev/null 2>&1; then
+  exec start-umbriel
+fi
 {{ end -}}
 {{ if .wsl }}
 # Ensure Docker is running on WSL 2. This expects you've installed Docker and

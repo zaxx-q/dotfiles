@@ -30,12 +30,14 @@ MATCH_TERM="${APP_SPEC%%:*}"
 SPAWN_OVERRIDE="${APP_SPEC#*:}"
 
 # Every window whose app_id ends with $MATCH_TERM (case-insensitive), in the
-# order Niri reports them, paired with whether each one currently has focus.
+# order Umbriel reports them, paired with whether each one currently has focus
+# (`active` is the compositor-wide focus, `focused` is only the remembered
+# focus of a workspace).
 WINDOWS_JSON=$(
-  niri msg --json windows |
+  umbriel windows --json |
     jq -c --arg app "${MATCH_TERM}" '
       [.[] | select(.app_id | ascii_downcase | endswith($app | ascii_downcase))]
-      | map({id, focused: .is_focused})
+      | map({id, focused: .active})
     '
 )
 
@@ -48,7 +50,9 @@ if [ "${WINDOWS_JSON}" == "[]" ]; then
   else
     SPAWN_APP="${MATCH_TERM##*.}"
   fi
-  uwsm-app -- "${SPAWN_APP}" "$@"
+  # Umbriel puts what its keybinds spawn into a systemd scope. Detach so this
+  # script returns at once even when it is run from a terminal.
+  setsid --fork "${SPAWN_APP}" "$@"
   exit 0
 fi
 
@@ -68,4 +72,4 @@ else
   TARGET_ID="${IDS[${NEXT_INDEX}]}"
 fi
 
-niri msg action focus-window --id "${TARGET_ID}"
+umbriel msg window-focus "${TARGET_ID}"

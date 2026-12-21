@@ -1,0 +1,46 @@
+# Session: general behaviour, environment, screencast and the hot corner.
+# Reference: https://docs.noctalia.dev/umbriel/configuration/
+
+[general]
+# Let an application's activation request focus its window even without a trusted token. Your niri
+# setup had the equivalent switch on (honor-xdg-activation-with-invalid-serial); Umbriel's default is off.
+focus_on_activate = true
+
+# Open the keybind cheatsheet on demand with Mod+Shift+Slash, not at login.
+show_cheatsheet = false
+
+# Noctalia is started by systemd (~/.config/systemd/user/noctalia.service, wanted by umbriel-session.target)
+# rather than from `autostart`, so xdg-autostart apps still come up after it. To start it from Umbriel instead:
+#   autostart = ["noctalia"]
+# (and disable noctalia.service).
+
+# Compositor-specific environment (this replaces ~/.config/uwsm/env-niri). Umbriel exports these to the
+# session and to the systemd user manager. Applying a change needs an Umbriel restart. The login
+# profile (~/.config/zsh/.zprofile -> env.sh) still supplies everything that is not compositor specific.
+# XCURSOR_SIZE=24 from the old file is Umbriel's own default (input.cursor.size), so it is not repeated.
+[environment]
+SDL_VIDEODRIVER = "wayland"
+_JAVA_AWT_WM_NONREPARENTING = "1"
+QT_QPA_PLATFORM = "wayland"
+ELECTRON_OZONE_PLATFORM_HINT = "auto"
+QT_QPA_PLATFORMTHEME = "qt6ct"
+QT_QPA_PLATFORMTHEME_QT6 = "qt6ct"
+XDG_MENU_PREFIX = "plasma-"
+
+# Lid close/open is still handled by logind.conf, as it was with niri, so there is no [events] table.
+# To let Umbriel drop the laptop panel while the lid is closed instead:
+#   [events]
+#   lid_close = "umbriel msg output-disable eDP-1"
+#   lid_open = "umbriel msg output-enable eDP-1"
+
+# Screen sharing asks for confirmation the first time a keybind changes the cast target during a share
+# (Mod+Y and the screencast binds in 76-binds-umbriel.toml). To switch targets without the prompt:
+#   [screencast]
+#   disable_dynamic_confirmation = true
+
+# Packaged default: moving the pointer into the top-left corner opens the overview after a short delay.
+# Your niri setup had the hot corner off; set enabled = false to get that back.
+[hot_corners.top_left]
+enabled = true
+delay_ms = 500
+action = "overview-open"

@@ -25,9 +25,9 @@
 {{ $sys }}/etc/kanata/config.kbd|/etc/kanata/config.kbd|0|kanata.service
 {{- end }}
 
-{{- /* The niri session that gets listed in your display / login manager. */ -}}
+{{- /* GUI only. The Umbriel session that gets listed in your display / login
+       manager (umbriel.desktop) is installed by the umbriel package. */ -}}
 {{- if .gui }}
-{{ $sys }}/usr/share/wayland-sessions/niri-uwsm.desktop|/usr/share/wayland-sessions/niri-uwsm.desktop|0|
 {{-   if not (has "networkd-wait-online-timeout" .skip.system) }}
 {{ $sys }}/etc/systemd/system/systemd-networkd-wait-online.service.d/99-network-timeout.conf|/etc/systemd/system/systemd-networkd-wait-online.service.d/99-network-timeout.conf|0|
 {{-   end }}

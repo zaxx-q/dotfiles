@@ -1,0 +1,69 @@
+# Noctalia shell binds: launcher and panels, bar widgets, media and hardware keys, wallpaper.
+# Ported from the old niri binds block, plus the one-hand media chords and the XF86 play and skip keys, which are
+# new. The trailing comment on each bind is its hotkey title, which `umbriel-keybinds` (Mod+Slash) lists; the
+# `# Category` comments group the entries there.
+#
+# One-hand media chords: the Fn keys take two hands (Fn is in the bottom-left corner, the F-row at the top), so
+# these need no Fn. Hold CapsLock (Mod) and Ctrl, then tap a key under your left hand. Plain Mod+letter is full of
+# window binds, and Mod+Ctrl is where the free keys near the home row are.
+#
+#      Q  W  E  R  T          Q  seek backward     E  seek forward
+#       A  S  D  F  G         Z  previous track    X  play or pause     C  next track
+#        Z  X  C  V  B
+#
+# Like the Fn keys, the chords work on the lock screen, and skipping does not repeat while held. To move one, pick
+# a free chord first (`umbriel-keybinds` lists everything that is taken): when two binds use the same chord, the
+# later file wins.
+
+[keybinds]
+
+# Noctalia
+"Mod+Space" = "spawn noctalia msg panel-toggle launcher"  # Launcher
+"Mod+Alt+N" = "spawn noctalia msg panel-toggle control-center"  # Control center
+"Mod+Alt+Comma" = "spawn noctalia msg settings-toggle"  # Settings
+"Mod+V" = "spawn noctalia msg panel-toggle clipboard"  # Clipboard
+"Mod+Grave" = "spawn noctalia msg panel-toggle session"  # Session
+"Alt+Grave" = "spawn noctalia msg window-switcher"  # Window switcher
+"Mod+Shift+Space" = { action = "spawn noctalia msg bar-toggle", repeat = false }  # Bar toggle
+
+# Bar
+"Mod+Shift+A" = "spawn noctalia msg panel-toggle control-center audio"  # Audio
+"Mod+Shift+I" = "spawn noctalia msg panel-toggle control-center network"  # Network
+"Mod+Shift+B" = "spawn noctalia msg panel-toggle control-center bluetooth"  # Bluetooth
+"Mod+Shift+P" = "spawn noctalia msg panel-toggle control-center power"  # Battery and power
+"Mod+Shift+D" = "spawn noctalia msg panel-toggle control-center calendar"  # Calendar
+"Mod+Shift+N" = "spawn noctalia msg panel-toggle control-center notifications"  # Notifications
+"Mod+Shift+E" = "spawn noctalia msg notification-invoke-latest"  # Open latest notification
+"Mod+Alt+X" = "spawn noctalia msg notification-clear-active"  # Dismiss notifications
+"Mod+Shift+T" = "spawn noctalia msg panel-toggle tray-drawer"  # Tray drawer
+
+# Media & Hardware
+"Mod+Ctrl+X" = { action = "spawn noctalia msg media toggle", repeat = false, allow_when_locked = true }  # Play or pause
+"Mod+Ctrl+Z" = { action = "spawn noctalia msg media previous", repeat = false, allow_when_locked = true }  # Previous track
+"Mod+Ctrl+C" = { action = "spawn noctalia msg media next", repeat = false, allow_when_locked = true }  # Next track
+"Mod+Ctrl+Q" = { action = "spawn playerctl position 5-", allow_when_locked = true }  # Seek backward 5 seconds
+"Mod+Ctrl+E" = { action = "spawn playerctl position 5+", allow_when_locked = true }  # Seek forward 5 seconds
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }  # Play or pause media
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }  # Next track
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }  # Previous track
+"XF86HangupPhone" = { action = "spawn noctalia msg media previous", allow_when_locked = true }  # Previous track
+"XF86PickupPhone" = { action = "spawn noctalia msg media toggle", allow_when_locked = true }  # Play / pause track
+"XF86Favorites" = { action = "spawn noctalia msg media next", allow_when_locked = true }  # Next track
+"Mod+Shift+H" = { action = "spawn playerctl position 5-", allow_when_locked = true }  # Seek -5 seconds
+"Mod+Shift+L" = { action = "spawn playerctl position 5+", allow_when_locked = true }  # Seek +5 seconds
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }  # Volume up
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }  # Volume down
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", repeat = false, allow_when_locked = true }  # Volume mute
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", repeat = false, allow_when_locked = true }  # Mic mute
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }  # Brightness up
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }  # Brightness down
+"XF86NotificationCenter" = { action = "spawn toggle-umbriel-touchpad toggle", repeat = false }  # Toggle touchpad
+"XF86Display" = { action = "spawn noctalia msg panel-toggle control-center monitor", repeat = false }  # Display settings
+
+# Wallpaper
+"Mod+BackSlash" = { action = "spawn noctalia msg plugin zaxx-q/drift:service all rotate", repeat = false, cooldown_ms = 300 }  # Wallpaper: next
+"Mod+Shift+BackSlash" = { action = "spawn noctalia msg plugin zaxx-q/drift:service all previous", repeat = false, cooldown_ms = 200 }  # Wallpaper: previous
+"Mod+Ctrl+BackSlash" = { action = "spawn noctalia msg plugin zaxx-q/drift:service all favorite", repeat = false }  # Wallpaper: favorite
+"Mod+Ctrl+Shift+BackSlash" = { action = "spawn noctalia msg plugin zaxx-q/drift:service all blacklist", repeat = false, cooldown_ms = 300 }  # Wallpaper: never show again
+"Mod+Alt+BackSlash" = { action = "spawn noctalia msg panel-toggle zaxx-q/drift:browser", repeat = false }  # Wallpaper: browse favorites and history
+"Mod+Alt+Shift+BackSlash" = { action = "spawn noctalia msg plugin zaxx-q/drift:service all open", repeat = false }  # Wallpaper: open on Wallhaven

@@ -5,29 +5,31 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
-if [ -z "${NIRI_SOCKET:-}" ]; then
+if [ -z "${UMBRIEL_SOCKET:-}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
   echo "This script is only available with the desktop environment, aborting!" >&2
   exit 1
 fi
 
-OUTPUT_FOCUSED="$(niri msg --json focused-output | jq --raw-output .name)"
+OUTPUT_FOCUSED="$(umbriel outputs --json | jq --raw-output '.[] | select(.focused) | .name')"
 
 OUTPUT_SELECTED="$(
-  niri msg --json outputs |
-    jq --raw-output "keys[]" |
+  umbriel outputs --json |
+    jq --raw-output '.[] | select(.enabled) | .name' |
     noctalia dmenu --prompt "Mirror ${OUTPUT_FOCUSED} (focused) to" || true
 )"
 
 [ -n "${OUTPUT_SELECTED}" ] || exit 0
 killall wl-mirror 2>/dev/null || true
 
-wl-mirror "${OUTPUT_FOCUSED}" >/dev/null 2>&1 &
-
 notify-send "Output ${OUTPUT_FOCUSED} mirrored to ${OUTPUT_SELECTED}"
 
-[ "${OUTPUT_SELECTED}" == "${OUTPUT_FOCUSED}" ] && exit 0
+# Mirroring an output to itself just opens the mirror as a regular window.
+if [ "${OUTPUT_SELECTED}" == "${OUTPUT_FOCUSED}" ]; then
+  wl-mirror "${OUTPUT_FOCUSED}" >/dev/null 2>&1 &
+  exit 0
+fi
 
-sleep 0.2
-niri msg action move-window-to-monitor "${OUTPUT_SELECTED}"
-niri msg action fullscreen-window
-niri msg action focus-window-previous
+# wl-mirror asks the compositor to fullscreen its window on the selected
+# output, and Umbriel honors that by moving the window there. No window
+# juggling through the IPC is needed.
+wl-mirror --fullscreen-output "${OUTPUT_SELECTED}" "${OUTPUT_FOCUSED}" >/dev/null 2>&1 &

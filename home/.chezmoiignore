@@ -20,15 +20,14 @@
 .config/mimeapps.list
 .config/mpd
 .config/mpv
-.config/niri
 .config/obs-studio
 .config/rmpc
 .config/satty
 .config/swayidle
 .config/tumbler
+.config/umbriel
 .config/user-dirs.conf
 .config/user-dirs.dirs
-.config/uwsm
 .config/waybar
 .config/xarchiver
 .config/zathura
@@ -72,6 +71,8 @@
 .pi/agent/pi-debug.log
 .pi/agent/tmp
 .pi/agent/pi-web-access
+.config/umbriel/noctalia.toml
+.config/umbriel/state
 .config/zed/themes/noctalia.json
 .config/zed/themes/dank-zed-theme.json
 .config/nvim/lua/plugins/theme.lua

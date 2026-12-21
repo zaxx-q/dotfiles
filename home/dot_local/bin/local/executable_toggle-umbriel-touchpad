@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Toggle Niri's touchpad setting without modifying the managed main config.
+# Toggle Umbriel's touchpad setting without modifying the managed main config.
+#
+# The state lives in an optional include of config.toml, so it survives a
+# compositor restart. `umbriel config set` would not, it only lasts until
+# Umbriel exits.
 
 set -o errexit
 set -o nounset
 set -o pipefail
 
-state_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/niri"
-state_file="${state_dir}/touchpad-disabled.kdl"
+state_dir="${XDG_CONFIG_HOME:-${HOME}/.config}/umbriel/state"
+state_file="${state_dir}/touchpad.toml"
 
 usage() {
   printf 'Usage: %s {on|off|toggle}\n' "${0##*/}" >&2
@@ -33,15 +37,12 @@ esac
 mkdir -p "${state_dir}"
 
 if "${disabled}"; then
-  temporary="$(mktemp "${state_dir}/.touchpad-disabled.kdl.XXXXXX")"
+  temporary="$(mktemp "${state_dir}/.touchpad.toml.XXXXXX")"
   trap 'rm -f "${temporary}"' EXIT
   cat >"${temporary}" <<'EOF'
-// Managed by toggle-niri-touchpad. Do not edit.
-input {
-    touchpad {
-        off
-    }
-}
+# Managed by toggle-umbriel-touchpad. Do not edit.
+[input.touchpad]
+enabled = false
 EOF
   mv "${temporary}" "${state_file}"
   trap - EXIT
@@ -51,10 +52,9 @@ else
   status="enabled"
 fi
 
-if ! niri msg action load-config-file; then
-  printf 'Niri rejected the touchpad configuration; reload it after resolving the error.\n' >&2
-  exit 1
-fi
+# Umbriel reports a rejected config in its own banner, the reload itself
+# does not fail.
+umbriel msg config-reload
 
 notify-send "Touchpad ${status}" 2>/dev/null || true
 printf 'Touchpad %s.\n' "${status}"

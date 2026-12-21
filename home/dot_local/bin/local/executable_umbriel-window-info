@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Show what Umbriel knows about the focused window (app id, title, state,
+# output, workspace, ...) together with a window rule to start from.
+#
+# niri has a click-to-pick command for this, Umbriel does not, so this reports
+# the focused window. It is read before the terminal opens because the new
+# terminal takes the focus. Used by Mod+F4.
+#
+#   umbriel-window-info            read the focused window, show it in a terminal
+#   umbriel-window-info --show F   show the window saved in file F (internal)
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+# The report, as a jq program. Window rules match any part of a value, so the
+# suggested patterns are escaped and anchored. A pattern goes into a TOML
+# literal string, or a basic string when it holds a quote or control character.
+JQ_REPORT="$(
+  cat <<'EOF'
+def regex_escape: gsub("(?<c>[][\\\\.^$*+?(){}|])"; "\\\(.c)");
+def toml_string: if test("['[:cntrl:]]") then tojson else "'\(.)'" end;
+(keys_unsorted | map(length) | max) as $width
+| "Focused window",
+  "",
+  (to_entries[]
+    | ("  " + .key + (" " * ($width - (.key | length))) + "  "
+        + (.value | if type == "string" then . else tojson end))
+    | sub(" +$"; "")),
+  "",
+  "A window rule to start from (see ~/.config/umbriel/conf.d/60-window-rules.toml):",
+  "",
+  "[[window_rule]]",
+  (if .app_id == ""
+    then "# This window has no app id, match its title instead."
+    else "match.app_id = " + (("^" + (.app_id | regex_escape) + "$") | toml_string) end),
+  "# match.title = " + (("^" + (.title | regex_escape) + "$") | toml_string),
+  "",
+  "All windows: umbriel windows --json | jq"
+EOF
+)"
+
+show() {
+  local report
+  report="$(jq --raw-output "${JQ_REPORT}" "${1}")" ||
+    report="Could not read the window information."
+  rm -f "${1}"
+  printf '%s\n\nPress Enter to close...' "${report}"
+  read -r _ || true
+}
+
+if [[ "${1:-}" == "--show" ]]; then
+  show "${2:?usage: umbriel-window-info --show FILE}"
+  exit 0
+fi
+
+if ! info="$(umbriel focused-window --json 2>/dev/null)" || [[ -z "${info}" ]]; then
+  notify-send "Window info" "No window is focused." 2>/dev/null || true
+  echo "No window is focused." >&2
+  exit 1
+fi
+
+info_file="$(mktemp "${TMPDIR:-/tmp}/umbriel-window-info.XXXXXX")"
+printf '%s\n' "${info}" >"${info_file}"
+
+setsid --fork kitty --single-instance --class=dfr.floating.kitty \
+  "${BASH_SOURCE[0]}" --show "${info_file}"

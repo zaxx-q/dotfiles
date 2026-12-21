@@ -68,9 +68,9 @@
   ;;   * Muhenkan first, then CapsLock: the nav layer's caps key adds the pointer layer.
   ;;   * CapsLock first, then Muhenkan: Meta is already down, so Muhenkan lets go of it
   ;;     and adds the nav + pointer layers.
-  ;; Meta must not stay down while you click: niri turns Super+left/right/middle click into
-  ;; window move / resize / pan (the click never reaches the app) and Super+wheel into its
-  ;; own focus binds.
+  ;; Meta must not stay down while you click: Umbriel turns Super+left/right click into window
+  ;; move / resize and Super+middle click into a pan of the scrolling strip (the click never
+  ;; reaches the app) and Super+wheel into its own focus binds.
   ;;   * Letting go of Muhenkan while CapsLock is still down puts Meta back (virtual key `rearm`,
   ;;     defined below), so you are in plain "Meta held" mode again. If CapsLock was already
   ;;     released, nothing is pressed. Letting go of CapsLock releases the re-held Meta.
@@ -111,7 +111,7 @@
   @nav          ;; muhenkan → hold for nav layer
   S-f10         ;; katakanahiragana → context menu (Shift+F10). Not `menu`: that is KEY_COMPOSE, the same
                 ;;   code as the yen key below, which XKB `compose:menu` turns into Compose (not a menu key).
-                ;;   For a real Menu key: set niri xkb options to "compose:rwin", then use `rmet` on yen and `menu` here.
+                ;;   For a real Menu key: set Umbriel's [input.keyboard] options to "compose:rwin", then use `rmet` on yen and `menu` here.
   menu          ;; yen → compose (KEY_COMPOSE, aliased as <MENU> in XKB)
   lsft          ;; ro → shift
   a  h  j  k  l  ;  u  d  c

@@ -1,0 +1,34 @@
+# Settings for this machine only (chezmoi creates this file once and never overwrites it).
+# This file overrides conf.d/ and runtime toggles. Noctalia's generated colours load after it.
+# Check edits with `umbriel config validate`; saving the file reloads a running session.
+# Reference: https://docs.noctalia.dev/umbriel/
+
+# ---- Monitors ---------------------------------------------------------------------------------------------
+# `umbriel outputs` lists connector names, modes and scales; `wlr-randr` changes them for the running
+# session only. Without a section Umbriel enables every monitor at its preferred mode. The layout your niri
+# stub suggested (external display on the left, laptop panel to its right):
+#
+# [output.DP-2]
+# position = [0, 0]
+# focus_at_startup = true
+#
+# [output.eDP-1]
+# position = [2560, 0]
+# scale = 1.0
+
+# ---- TrackPoint -------------------------------------------------------------------------------------------
+# libinput treats a TrackPoint like a mouse, so it follows [input.mouse] in conf.d/20-input.toml. niri gave it
+# its own speed of 0.4. Use the name that `libinput list-devices` prints after "Device:" (the one below is the
+# usual name on ThinkPads and is only a guess for your machine).
+#
+# [[input.device]]
+# name = "TPPS/2 Elan TrackPoint"
+# accel_profile = "flat"
+# sensitivity = 0.4
+
+# ---- Keyboard layout --------------------------------------------------------------------------------------
+# conf.d/20-input.toml sets xkb options, which makes Umbriel ignore `localectl set-x11-keymap`. A machine
+# that needs another layout can say so here:
+#
+# [input.keyboard]
+# layout = "de"

@@ -15,7 +15,7 @@ completed() {
 
 trap completed EXIT INT
 
-niri msg action spawn -- kitty --single-instance sh -c "
+setsid --fork kitty --single-instance sh -c "
 printf -- '--------------------------------------------------------\n'
 printf 'Welcome to DotFriedRice, this message only appears once!\n'
 printf -- '--------------------------------------------------------\n'
@@ -39,11 +39,12 @@ cat <<EOF
     Quick tip: Press 'Tab' to move between the panes
 
   Handy Keyboard Shortcuts
-   Mod + Alt + B  :: Browser
-   Mod + Alt + T  :: Terminal
-   Mod + <-       :: Scroll left
-   Mod + ->       :: Scroll right
-   Mod + /        :: View all key binds
+   Mod + B          :: Browser
+   Mod + Return     :: Terminal
+   Mod + <-         :: Focus left
+   Mod + ->         :: Focus right
+   Mod + /          :: View all key binds
+   Mod + Shift + /  :: Umbriel cheatsheet
 
 󱠶  Documentation and Help
 

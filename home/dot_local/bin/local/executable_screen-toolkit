@@ -19,7 +19,7 @@ recording (the same job the plugin's bar widget did).
     screen-toolkit measure          region -> "W x H px" -> clipboard
     screen-toolkit annotate         region -> annotation editor   (alias: markup)
     screen-toolkit annotate-fullscreen                            (markup-fs)
-    screen-toolkit annotate-window  focused window (niri)         (markup-window)
+    screen-toolkit annotate-window  focused window                (markup-window)
     screen-toolkit record           record a region as GIF        (record-gif)
     screen-toolkit record-mp4       record a region as MP4
     screen-toolkit record-fullscreen        fullscreen GIF
@@ -41,16 +41,15 @@ Subcommand names are case/dash-insensitive and match the plugin's IPC names,
 so `annotateFullscreen`, `annotate-fullscreen` and `annotate_fullscreen` all work.
 Pass `-n` / `--no-result-menu` to skip the follow-up result menu for one run.
 
-niri (~/.config/niri/config.kdl):
+Umbriel (~/.config/umbriel/conf.d/72-binds-capture.toml):
 
-    binds {
-        Mod+Shift+S hotkey-overlay-title="Screen Toolkit" { spawn "screen-toolkit"; }
-        Mod+Shift+O { spawn "screen-toolkit" "ocr"; }
-        Mod+Shift+C { spawn "screen-toolkit" "color" "--no-result-menu"; }
-    }
+    [keybinds]
+    "Alt+Print" = "spawn screen-toolkit"
+    "Alt+Shift+Print" = "spawn screen-toolkit ocr"
+    "Mod+Ctrl+Print" = "spawn screen-toolkit color --no-result-menu"
 
-(`spawn` looks the program up in niri's PATH. Use an absolute path if
-~/.local/bin is not on it.)
+(`spawn` runs the command through `sh` with Umbriel's PATH. Use an absolute
+path if ~/.local/bin is not on it.)
 
 Configuration: optional ~/.config/screen-toolkit/config.toml (Python 3.11+),
 using the plugin's setting names. Any key can also be set per run with an
@@ -92,7 +91,7 @@ Dependencies (only what the tools you use need; `screen-toolkit doctor` checks):
     ffmpeg/ffprobe  recording, GIF        gpu-screen-recorder | wl-screenrec | wf-recorder
     wl-clipboard (wl-copy)  clipboard     translate-shell (trans)  translation
     qrencode   QR for share links         xdg-open     open links / previews
-    niri       focused-window capture     pactl        single-source audio device
+    umbriel    focused output (recording) pactl        single-source audio device
 """
 
 from __future__ import annotations
@@ -567,30 +566,23 @@ def rt_set(**items) -> None:
 # ── Compositor helpers ──────────────────────────────────────────────────────
 
 
-def is_niri() -> bool:
-    return bool(os.environ.get("NIRI_SOCKET")) or os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "niri"
-
-
-def niri_env() -> dict:
-    env = dict(os.environ)
-    if not env.get("NIRI_SOCKET"):
-        socks = sorted(Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}").glob("niri*.sock"))
-        if socks:
-            env["NIRI_SOCKET"] = str(socks[0])
-    return env
+def is_umbriel() -> bool:
+    return bool(os.environ.get("UMBRIEL_SOCKET")) or os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "umbriel"
 
 
 def focused_output():
     """Focused output as {name, x, y, w, h} in logical pixels, or None."""
     try:
-        if is_niri() and have("niri"):
-            r = run(["niri", "msg", "--json", "focused-output"], env=niri_env(), timeout=5)
-            d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
-            while isinstance(d, dict) and ("Ok" in d or "FocusedOutput" in d):
-                d = d.get("Ok", d.get("FocusedOutput"))
-            if isinstance(d, dict) and d.get("logical"):
-                lg = d["logical"]
-                return {"name": d.get("name"), "x": lg["x"], "y": lg["y"], "w": lg["width"], "h": lg["height"]}
+        if is_umbriel() and have("umbriel"):
+            r = run(["umbriel", "outputs", "--json"], timeout=5)
+            outputs = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
+            if isinstance(outputs, dict):  # the raw {"ok": [...]} reply
+                outputs = outputs.get("ok", [])
+            for o in outputs:
+                if o.get("focused"):
+                    pos, size = o["position"], o["logical_size"]
+                    return {"name": o.get("name"), "x": pos["x"], "y": pos["y"],
+                            "w": size["width"], "h": size["height"]}
         if have("hyprctl"):
             r = run(["hyprctl", "monitors", "-j"], timeout=5)
             for m in json.loads(r.stdout or "[]"):
@@ -702,17 +694,24 @@ def _capture_grim(kind: str, tdir: Path) -> Path:
     return out
 
 
-def capture_niri_window() -> Path:
-    """The focused window, straight from niri (no region overlay needed)."""
-    need("niri")
+def capture_window() -> Path:
+    """The focused window at native resolution, from Noctalia (no region overlay needed).
+
+    Noctalia's `screenshot-window` needs a compositor that offers window capture
+    sources (ext-image-copy-capture with foreign-toplevel sources); Umbriel does.
+    It takes the focused window only, and never includes the pointer.
+    """
+    need("noctalia")
     time.sleep(0.3)
     tdir = new_capture_dir()
-    out = tdir / "window.png"
-    r = run(["niri", "msg", "action", "screenshot-window", "--path", out], env=niri_env(), timeout=20)
-    if r.returncode != 0 or wait_for_png(out, 5) is None:
+    r = run(["noctalia", "msg", "screenshot-window", "--save-to-file", "--no-copy-to-clipboard",
+             "--no-pipe-to-command", "--no-annotate", "--directory", tdir, "--filename-pattern", "capture",
+             "--format", "png"], timeout=20)
+    f = wait_for_png(tdir, 10) if r.returncode == 0 else None
+    if f is None:
         shutil.rmtree(tdir, ignore_errors=True)
-        raise ToolError("Screen capture failed.")
-    return out
+        raise ToolError("Window capture failed (is a window focused?).")
+    return f
 
 
 # ── Tool: colour picker ─────────────────────────────────────────────────────
@@ -1037,10 +1036,11 @@ def save_screenshot(src: Path) -> Path | None:
 
 def tool_annotate(kind: str) -> None:
     if kind == "window":
-        if is_niri():
-            f = capture_niri_window()
-        else:
-            notify("Window snap isn't supported on this compositor — drag a region instead.")
+        try:
+            f = capture_window()
+        except ToolError as e:
+            log(f"capture_window: {e}")
+            notify("Window snap isn't available here — drag a region instead.")
             f = capture("region")
     else:
         f = capture(kind)
@@ -1945,7 +1945,7 @@ FEATURES = [  # feature, [dependencies; "a|b" = any of]
     ("Google Lens / Share", ["curl", "xdg-open"]),
     ("Share QR code", ["qrencode"]),
     ("Translation", ["trans"]),
-    ("Markup window (niri)", ["niri"]),
+    ("Markup window", ["noctalia"]),
     ("Markup fallback editor", ["satty|swappy"]),
     ("Region recording", ["slurp", "wl-screenrec|wf-recorder"]),
     ("Fullscreen recording", ["gpu-screen-recorder|wl-screenrec|wf-recorder"]),
@@ -1980,7 +1980,7 @@ def doctor() -> None:
     except ToolError as e:
         backend = f"unavailable — {e}"
     print(f"  capture backend : {backend}")
-    print(f"  compositor      : {'niri' if is_niri() else os.environ.get('XDG_CURRENT_DESKTOP') or 'unknown'}")
+    print(f"  compositor      : {'umbriel' if is_umbriel() else os.environ.get('XDG_CURRENT_DESKTOP') or 'unknown'}")
     print(f"  uploads go to   : {upload_route()}")
     print(f"  videos saved to : {videos_dir()}")
     print(f"  screenshots to  : {screenshots_dir()}{'' if cfg['annotate-keep-raw'] else ' (annotate-keep-raw is off)'}")

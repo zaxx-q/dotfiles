@@ -97,7 +97,6 @@ packages:
       - mako
       - mpv
       - google-noto-color-emoji-fonts
-      - niri
       - obs-studio
       - pipewire
       - pipewire-alsa
@@ -121,17 +120,24 @@ packages:
       - gnu-free-sans-fonts
       - gnu-free-serif-fonts
       - tumbler
-      - uwsm
+      # The compositor. Terra (enabled by the install script) provides it.
+      - umbriel
       - waybar
       - wiremix
       - wireplumber
       - wl-mirror
+      - wlr-randr
       - wlrctl
       - xarchiver
-      - xdg-desktop-portal-gnome
+      # xdg-desktop-portal-umbriel only implements ScreenCast, Screenshot,
+      # InputCapture and GlobalShortcuts. The gtk portal still provides the file
+      # chooser, settings and the rest, see
+      # dot_config/xdg-desktop-portal/umbriel-portals.conf.
+      # Terra's umbriel RPM requires xdg-desktop-portal-umbriel.
       - xdg-desktop-portal-gtk
       - xdg-utils
-      - xwayland-satellite
+      # Umbriel starts Xwayland itself (no xwayland-satellite needed).
+      - xorg-x11-server-Xwayland
       - zathura
       - zathura-djvu
       - zathura-pdf-mupdf
@@ -178,8 +184,10 @@ packages:
       - wofi
     # COPR repositories enabled in GUI mode, format "owner/project".
     coprs:
-      - yalter/niri-git
       # Kitty is in Fedora's official repositories; no terminal COPR is needed.
+      # (The yalter/niri-git COPR is gone: Umbriel comes from Terra. To keep
+      # niri around as a fallback session, add "niri" to gui_extras and
+      # "yalter/niri-git" to coprs_extras in ~/.config/chezmoi/chezmoi.toml.)
       - lionheartp/Hyprland
       - fed500/kew
       - cboxdoerfer/fsearch
@@ -260,7 +268,6 @@ packages:
       - libvirt
       - mako
       - mpv
-      - niri
       - noto-fonts-emoji
       - obs-studio
       - pipewire
@@ -280,17 +287,25 @@ packages:
       - timidity++
       - ttf-freefont
       - tumbler
-      - uwsm
+      # The compositor (extra). It depends on xdg-desktop-portal-umbriel and
+      # xorg-xwayland, they are listed to make the intent explicit.
+      - umbriel
       - virt-manager
       - waybar
       - wiremix
       - wireplumber
       - wl-mirror
+      - wlr-randr
       - xarchiver
-      - xdg-desktop-portal-gnome
+      # xdg-desktop-portal-umbriel only implements ScreenCast, Screenshot,
+      # InputCapture and GlobalShortcuts. The gtk portal still provides the file
+      # chooser, settings and the rest, see
+      # dot_config/xdg-desktop-portal/umbriel-portals.conf.
       - xdg-desktop-portal-gtk
+      - xdg-desktop-portal-umbriel
       - xdg-utils
-      - xwayland-satellite
+      # Umbriel starts Xwayland itself (no xwayland-satellite needed).
+      - xorg-xwayland
       - zathura
       - zathura-djvu
       - zathura-pdf-mupdf

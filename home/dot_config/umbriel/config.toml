@@ -1,0 +1,51 @@
+# Umbriel entry point (managed by chezmoi). Reference: https://docs.noctalia.dev/umbriel/configuration/
+#
+# This file only says what to load; every setting lives in conf.d/, one topic per file:
+#   10 session      20 input        30 appearance     40 layout          45 scratchpads
+#   50 animation and effects        60 window rules   65 layer rules     70-76 keybinds
+# Umbriel merges the files in list order and applies this file LAST, so a setting written here would
+# override everything below, including config.local.toml. Keep it to the two lists.
+# Paths are relative to this file, there is no globbing, and `~` and $VARIABLES are expanded.
+#
+# `[[window_rule]]`, `[[layer_rule]]` and `[[scratchpad]]` entries add up across files, `[keybinds]` is
+# merged key by key (a later file wins on the same chord), and a chord spelled two ways triggers a
+# "duplicate keybind" warning. Because this config has a [keybinds] table, Umbriel's built-in binds are not
+# used: the binds in conf.d/ are the complete set.
+#
+# After editing, `umbriel config validate` checks the whole tree. Saving any of these files reloads a
+# running session; a reload with an error keeps the previous config, but an error at startup makes Umbriel
+# fall back to its defaults and show a banner.
+
+[include]
+files = [
+  "conf.d/10-session.toml",
+  "conf.d/20-input.toml",
+  "conf.d/30-appearance.toml",
+  "conf.d/40-layout.toml",
+  "conf.d/45-scratchpads.toml",
+  "conf.d/50-animation-effects.toml",
+  "conf.d/60-window-rules.toml",
+  "conf.d/65-layer-rules.toml",
+  "conf.d/70-binds-shell.toml",
+  "conf.d/71-binds-apps.toml",
+  "conf.d/72-binds-capture.toml",
+  "conf.d/73-binds-system.toml",
+  "conf.d/74-binds-windows.toml",
+  "conf.d/75-binds-workspaces.toml",
+  "conf.d/76-binds-umbriel.toml",
+]
+
+# Optional files can be missing; Umbriel watches for them and reloads when one appears or disappears.
+# They apply after everything above, in this order, so the later ones win.
+# Noctalia's theme script keeps noctalia.toml last and only recognizes the relative filename.
+[include.optional]
+files = [
+  # Runtime toggles, written and removed by the toggle-umbriel-* and rec-* scripts (not tracked by chezmoi).
+  "state/glass.toml",
+  "state/flush.toml",
+  "state/touchpad.toml",
+  "state/rec.toml",
+  # Settings for this machine only; chezmoi creates it once and never overwrites it.
+  "config.local.toml",
+  "noctalia.toml",
+]

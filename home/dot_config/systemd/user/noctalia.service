@@ -4,12 +4,9 @@ Documentation=https://github.com/noctalia-dev/noctalia
 PartOf=graphical-session.target
 Before=graphical-session.target
 
-After=niri.service
-After=plasma-kwin_wayland.service
+# Umbriel is Type=notify: it reports ready after it published the session
+# environment, so the shell starts with WAYLAND_DISPLAY & co. already set.
 After=umbriel.service
-
-# uwsm-managed sessions:
-After=wayland-session-waitenv.service
 
 [Service]
 Type=notify
@@ -17,4 +14,5 @@ ExecStart=/usr/bin/noctalia
 Restart=on-failure
 
 [Install]
-WantedBy=wayland-session@niri.desktop.target
+# Started by Umbriel's own session target, no uwsm involved.
+WantedBy=umbriel-session.target

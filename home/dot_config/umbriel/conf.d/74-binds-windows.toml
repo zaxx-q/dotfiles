@@ -1,0 +1,67 @@
+# Window state, layout, focus and movement, and the mouse wheel.
+# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
+
+[keybinds]
+
+# Windows
+"Mod+X" = { action = "window-close", repeat = false }  # Close window
+"Mod+Z" = { action = "window-toggle-floating", repeat = false }  # Toggle floating window
+"Mod+T" = "window-focus-switch-floating"  # Switch focus between floating and tiling
+"Mod+Alt+T" = "column-toggle-tabbed"  # Toggle tabbed column
+"Mod+F" = "window-toggle-maximize"  # Maximize column
+"Mod+Alt+F" = "window-toggle-fullscreen"  # Full screen window
+"Mod+Shift+F" = "window-toggle-windowed-fullscreen"  # Windowed (fake/detached) fullscreen
+# (dropped) Mod+Alt+O - Toggle focused window glass/readability: no per-window rule toggle in Umbriel
+"Mod+Shift+O" = { action = "spawn toggle-umbriel-glass", repeat = false }  # Toggle all window glass styling
+"Mod+Alt+Z" = { action = "spawn toggle-umbriel-gaps", repeat = false }  # Toggle flush layout (zero gaps and square corners)
+
+# Layout
+"Mod+C" = "column-center"  # Center column
+# NOTE: approximate: niri's center-visible-columns has no equivalent; this centres a floating window
+"Mod+Shift+C" = "window-center"  # Center all visible columns
+"Mod+BracketLeft" = "window-consume-or-expel-left"  # Consume / expel window to the left
+"Mod+BracketRight" = "window-consume-or-expel-right"  # Consume / expel window to the right
+"Mod+Comma" = "window-consume-from-right"  # Consume window into column
+# NOTE: approximate: Umbriel has no pure 'expel'; on a one-window column this stacks into the right neighbour
+"Mod+Period" = "window-consume-or-expel-right"  # Expel window from column
+"Mod+R" = "window-cycle-primary-extent"  # Cycle preset widths
+"Mod+Alt+R" = "window-cycle-secondary-extent"  # Cycle preset heights
+# NOTE: approximate: Umbriel has no reset-height; this steps the height presets backwards (Mod+Alt+R steps forwards)
+"Mod+Shift+R" = "window-cycle-secondary-extent-back"  # Reset window height
+"Mod+Equal" = "window-modify-primary-extent +0.1"  # Increase column width
+"Mod+Minus" = "window-modify-primary-extent -0.1"  # Decrease column width
+"Mod+Alt+Equal" = "window-modify-secondary-extent +0.1"  # Increase window height
+"Mod+Alt+Minus" = "window-modify-secondary-extent -0.1"  # Decrease window height
+
+# Focus
+"Mod+Slash" = "spawn umbriel-keybinds"  # Search keyboard shortcuts
+"Mod+Tab" = { action = "overview-toggle", repeat = false }  # Toggle overview (4-finger swipe)
+"Mod+A" = "window-focus-or-output-left"  # Focus column left (or monitor)
+"Mod+D" = "window-focus-or-output-right"  # Focus column right (or monitor)
+"Mod+W" = "window-focus-or-workspace-up"  # Focus window up (or workspace)
+"Mod+S" = "window-focus-or-workspace-down"  # Focus window down (or workspace)
+"Mod+Q" = "column-focus-first"  # Focus first column
+"Mod+E" = "column-focus-last"  # Focus last column
+
+# Move
+"Mod+Alt+A" = "window-move-or-output-left"  # Move column left (or to monitor)
+"Mod+Alt+D" = "window-move-or-output-right"  # Move column right (or to monitor)
+"Mod+Alt+W" = "window-move-or-workspace-up"  # Move window up (or to workspace)
+"Mod+Alt+S" = "window-move-or-workspace-down"  # Move window down (or to workspace)
+"Mod+Alt+Q" = "column-move-to-first"  # Move column to first
+"Mod+Alt+E" = "column-move-to-last"  # Move column to last
+
+# Scroll Wheel
+"Mod+WheelDown" = "window-focus-or-output-right"  # Focus column right
+"Mod+WheelUp" = "window-focus-or-output-left"  # Focus column left
+"Mod+WheelRight" = "window-focus-or-output-right"  # Focus column right
+"Mod+WheelLeft" = "window-focus-or-output-left"  # Focus column left
+"Mod+Alt+WheelDown" = "column-move-right"  # Move column right
+"Mod+Alt+WheelUp" = "column-move-left"  # Move column left
+"Mod+Alt+WheelRight" = "column-move-right"  # Move column right
+"Mod+Alt+WheelLeft" = "column-move-left"  # Move column left
+"Mod+Shift+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }  # Focus next workspace
+"Mod+Shift+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }  # Focus previous workspace
+"Mod+Shift+Alt+WheelDown" = { action = "column-move-to-workspace-next", cooldown_ms = 150 }  # Move column to next workspace
+"Mod+Shift+Alt+WheelUp" = { action = "column-move-to-workspace-previous", cooldown_ms = 150 }  # Move column to previous workspace

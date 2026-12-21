@@ -3,7 +3,7 @@
 My personal dotfiles and machine setup, managed with
 [chezmoi](https://www.chezmoi.io/). One command turns a fresh Fedora, Arch,
 Debian or macOS install into my environment: shell, editor and terminal
-configs, scripts, packages, fonts and, on Fedora and Arch, the niri desktop
+configs, scripts, packages, fonts and, on Fedora and Arch, the Umbriel desktop
 with Noctalia.
 
 - **Configs** are real files in `~`, not symlinks into a clone. A few
@@ -62,7 +62,7 @@ questions, then applies everything. Things to know:
   questions need your terminal.
 
 `init` asks for your name and email (git), an optional GPG signing key id,
-on Arch and Fedora outside of WSL and containers whether to set up the niri
+on Arch and Fedora outside of WSL and containers whether to set up the Umbriel
 desktop, and whether to decrypt personal keys and private files (`secrets`).
 The answers go to `~/.config/chezmoi/chezmoi.toml` and are never put in this
 repo. To answer without a terminal:
@@ -70,7 +70,7 @@ repo. To answer without a terminal:
 ```sh
 chezmoi init --apply zaxx-q \
   --promptString "Full name (git user.name)=Jane Doe,Email address (git user.email)=jane@example.com,GPG signing key ID for git (leave empty to skip)=" \
-  --promptBool "Set up the niri desktop environment and GUI apps=true,Decrypt personal keys and private files (requires age passphrase)=false"
+  --promptBool "Set up the Umbriel desktop environment and GUI apps=true,Decrypt personal keys and private files (requires age passphrase)=false"
 ```
 
 `apply` asks for your sudo password (packages, `/etc` files, services, `chsh`)
@@ -133,7 +133,7 @@ VS Code. Better, keep a file that an app rewrites out of the templates: Thunar's
 re-added, it calls the scripts by name now (they are on `PATH`, see
 `dot_config/zsh/env.sh`). A few files are only created, never overwritten, so
 edit them freely on a machine: `~/.config/mise/config.toml`, `~/.config/git/config.local`,
-`~/.config/kitty/kitty.conf.local`, `~/.config/niri/config.kdl.local`,
+`~/.config/kitty/kitty.conf.local`, `~/.config/umbriel/config.local.toml`,
 `~/.config/zsh/.zprofile.local`, `~/.config/lazygit/config.yml`,
 `~/.config/xfce4/.../thunar.xml` and `~/.pi/agent/trust.json`.
 
@@ -374,7 +374,7 @@ Things to know:
 
 - A file you remove from the repo stays on the machines that already have it.
 - The list of files, with the conditions (kanata when it's one of your packages,
-  `dnf.conf` on Fedora, the niri session, WSL), is
+  `dnf.conf` on Fedora, WSL), is
   `home/.chezmoitemplates/system-files`. Only the files of that list are checked.
 - A file this user can't read (mode 600, or in a folder it can't enter) can't be
   compared without `sudo`. For those the script keeps the hash of the repo copy
@@ -399,7 +399,7 @@ Things to know:
 | `home/.chezmoiscripts/`                                  | The install scripts                                                                                                                     |
 | `home/.chezmoitemplates/`                                | Shared bits for the scripts and files (shell prelude, package lists, the list of system files, `modify-keep`)                           |
 | `home/.system/`                                          | Files that go outside of `~`, copied by a script. `files/<scope>/` is installed to `/` automatically, see [System files](#system-files) |
-| `_docs/`                                                 | Notes on the package lists and the optional scripts, plus a one-off helper that moved a machine off an old symlink based setup          |
+| `_docs/`                                                 | Notes on the package lists, the optional scripts and the niri to Umbriel move, plus a one-off helper for an old symlink based setup     |
 | `run`                                                    | Lint and format helper (also what CI runs), `sys:add` and `sys:diff` for the system files                                               |
 
 Only `dot_config/zsh/dot_xdg.local.tmpl` and a few other `*.tmpl` configs that
@@ -416,7 +416,7 @@ when `chezmoi init` runs again. Lists are replaced, not merged. For example:
 
 ```toml
 [data]
-  autostart_niri = false    # `exec uwsm start` from the TTY login
+  autostart_umbriel = false # `exec start-umbriel` from the TTY login
 
   [data.packages.fedora]
     cli_extras = ["keyd", "trans", "earlyoom"]
@@ -520,8 +520,8 @@ swap hardware, force the scripts to run again.
 
 Anything unencrypted that is secret or generated at runtime stays on the machine
 and is not tracked: `~/.pi/agent/{.env,auth.json,mcp-auth.json,cliproxyapi*.json}`
-and the pi caches, shell history, and Noctalia's generated theme files (niri's
-`noctalia.kdl`, the kitty / tmux / fzf / pi themes). The runtime-ignore section
+and the pi caches, shell history, and Noctalia's generated theme files (Umbriel's
+`noctalia.toml`, the kitty / tmux / fzf / pi themes). The runtime-ignore section
 of `home/.chezmoiignore` lists them so `chezmoi add` skips them, and
 `.gitignore` is a second safety net. Your name and email aren't in the repo
 either, they live in `~/.config/chezmoi/chezmoi.toml`.
@@ -555,11 +555,14 @@ Personal keys and sensitive configs (SSH keys/config, Noctalia bookmarks,
   permissions in `~`; it does **not** encrypt files in Git. Always combine
   `encrypted_` (`--encrypt`) with `private_` (`+private`) for sensitive files.
 
-The desktop config assumes Noctalia is installed and running. niri's
-`config.kdl` has `include "noctalia.kdl"`, a file Noctalia writes, and niri
-reports a config error when an included file is missing. On a fresh machine run
-`touch ~/.config/niri/noctalia.kdl` before the first niri login if Noctalia
-hasn't created it yet.
+The desktop config assumes Noctalia is installed and running. Umbriel's
+`config.toml` lists `~/.config/umbriel/noctalia.toml`, a file Noctalia writes,
+under `[include.optional]`. Umbriel skips an optional include while the file is
+missing and loads it as soon as it appears, so a fresh machine needs no extra
+step before the first login. The session also keeps a few switch files in
+`~/.config/umbriel/state/` (glass, flush layout, touchpad, screen recording);
+they are created and removed by the `toggle-umbriel-*` and `rec-*` scripts and
+are not tracked either.
 
 ## Troubleshooting
 
