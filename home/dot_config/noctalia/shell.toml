@@ -71,6 +71,9 @@ polkit_agent = true
     confirm_region = true
     skip_annotate_on_copy_save = true
 
+    [shell.window_switcher]
+    mru = true
+
     [[shell.session.actions]]
     action = "lock"
     countdown_seconds = 0.0

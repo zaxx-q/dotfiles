@@ -24,6 +24,7 @@
 "Ctrl+Shift+Escape" = { action = "spawn dfr-launch-or-focus-tui monitor", repeat = false }  # System health
 
 # Tools
+"Mod+Backspace" = { action = "spawn umbriel-delete-left", repeat = false }  # Delete to start of line
 "Mod+F4" = "spawn umbriel-window-info"  # Window info
 "Mod+P" = "spawn noctalia msg caffeine-toggle"  # Toggle caffeine
 "Mod+Semicolon" = { action = "spawn compose-picker", repeat = false }  # Compose key cheatsheet

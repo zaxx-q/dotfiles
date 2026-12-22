@@ -65,6 +65,14 @@ bindkey "\e[F" end-of-line
 bindkey "\e[8~" end-of-line
 bindkey "\e[3~" delete-char
 
+# Kitty sends F13 as CSI 57376 u, including through tmux. At column one,
+# backward-kill-line itself would join this line to the preceding one.
+delete-to-line-start() {
+	[[ -z $LBUFFER || $LBUFFER == *$'\n' ]] || zle backward-kill-line
+}
+zle -N delete-to-line-start
+bindkey "\e[57376u" delete-to-line-start
+
 # Allows your gpg passphrase prompt to spawn (useful for signing commits).
 GPG_TTY="$(tty)"
 export GPG_TTY
@@ -162,6 +170,7 @@ export DELTA_FEATURES="diff-so-fancy"
 # Copy input to clipboard
 copy-buffer-to-clipboard() {
 	if command -v wl-copy >/dev/null 2>&1; then
+		# shellcheck disable=SC2153 # ZLE provides BUFFER (the whole line) and LBUFFER.
 		print -rn -- "$BUFFER" | wl-copy
 		zle -M "Copied buffer to clipboard"
 	else

@@ -8,11 +8,11 @@
 #
 # On by default: the window open/close/move animations, the workspace wipe, drag physics (drag a window
 # with Mod+left-click and it bends like a sheet), the cursor trail, and a vignette on your screen while
-# it is being shared. Off by default but one key away (Mod+Ctrl+R, see 76-binds-umbriel.toml): border
-# effects, the scanline window effect, the screen vignette and the other cursor effects.
+# it is being shared. Shared windows get an amber glow. Mod+Alt+' (76-binds-umbriel.toml) selects
+# other border effects, scanlines, the screen vignette and the other cursor effects.
 #
-# Cost, so you can decide what stays: border pulse/audio redraw the focused border continuously, which
-# keeps the GPU awake on battery. Cursor and screen effects switch off direct scanout on that output while
+# Pulse redraws continuously; audio only needs redraws when spectrum data changes.
+# Cursor and screen effects switch off direct scanout on that output while
 # they are drawing. To turn something off, delete its lines below. The four pools are named by the effect
 # keys in 76-binds-umbriel.toml (Umbriel checks those names when it loads the config), so keep them while
 # you keep those keys.
@@ -22,9 +22,6 @@ files = [
   "/usr/share/umbriel/effects/animation/reveal/effect.toml",
   "/usr/share/umbriel/effects/animation/squash/effect.toml",
   "/usr/share/umbriel/effects/animation/workspace_wipe/effect.toml",
-  "/usr/share/umbriel/effects/border/pulse/effect.toml",
-  "/usr/share/umbriel/effects/border/audio/effect.toml",
-  "/usr/share/umbriel/effects/window/scanlines/effect.toml",
   "/usr/share/umbriel/effects/screen/vignette/effect.toml",
   "/usr/share/umbriel/effects/cursor/trail/effect.toml",
   "/usr/share/umbriel/effects/cursor/trail-path/effect.toml",
@@ -66,7 +63,31 @@ physics = true
 
 # ---- Effects ----------------------------------------------------------------------------------------------
 
-# Pools are the sets that the effect keys cycle through (Mod+Ctrl+R, then B / W / S / C).
+# Selected only by the final cast-target rule in config.toml, not by the manual border pool.
+[effects.preset.cast]
+kind = "border"
+shader = "../effects/cast.glsl"
+padding = 16
+
+# Local replacements keep the stock names for manual selections and Eye Candy mode.
+[effects.preset.pulse]
+kind = "border"
+shader = "../effects/pulse.glsl"
+palette = true
+padding = 12
+
+[effects.preset.audio]
+kind = "border"
+shader = "../effects/audio.glsl"
+palette = true
+padding = 10
+animated = false
+
+[effects.preset.scanlines]
+kind = "window"
+shader = "../effects/scanlines.glsl"
+
+# Pools are the sets that the effect keys cycle through (Mod+Alt+', then B / W / S / C).
 [effects.pool.borders]
 kind = "border"
 choose = ["pulse", "audio"]
@@ -84,12 +105,12 @@ kind = "cursor"
 choose = ["trail", "trail-path", "glow"]
 
 [effects]
-# The pointer leaves a short coloured tail. Toggle it with Mod+Ctrl+R then Shift+C, cycle styles with C.
+# The pointer leaves a short coloured tail. Toggle it with Mod+Alt+' then Shift+C, cycle styles with C.
 cursor = "trail"
 # While a client captures a whole output (a portal screen share), your own screen gets a vignette so an
 # active share is hard to miss. Viewers do not see it because `in_capture` stays false.
 screen_cast = "vignette"
-# Border effects are chosen per window at runtime (Mod+Ctrl+R then B); to apply one to every focused
+# Border effects are chosen per window at runtime (Mod+Alt+' then B); to apply one to every focused
 # window instead, set border = "pulse" here. The audio border needs Noctalia's audio provider
 # (Settings -> Umbriel -> Audio, or `[shell] umbriel_audio_provider_enabled = true` in Noctalia).
 # border = "pulse"

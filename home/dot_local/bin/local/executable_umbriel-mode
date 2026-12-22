@@ -139,7 +139,7 @@ def set_shell(saved, performance):
 
 
 def effect_slots():
-    # Manual effects (Mod+Ctrl+R) take precedence even after config-replace.
+    # Manual effects take precedence even after config-replace.
     fx = json.loads(run("umbriel", "effects", "--json"))
     yield "cursor", "", fx["cursor"]
     for owner in fx["owners"]:

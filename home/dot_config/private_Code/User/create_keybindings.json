@@ -1,0 +1,15 @@
+[
+	{
+		"key": "f13",
+		"command": "deleteAllLeft",
+		"when": "editorTextFocus && !editorReadonly && !editorHasSelection"
+	},
+	{
+		"key": "f13",
+		"command": "workbench.action.terminal.sendSequence",
+		"args": {
+			"text": "\u001b[57376u"
+		},
+		"when": "terminalFocus"
+	}
+]

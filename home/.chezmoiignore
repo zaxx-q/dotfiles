@@ -16,6 +16,7 @@
 
 {{- /* 2. Desktop environment */ -}}
 {{ if not .gui }}
+.config/Code
 .config/mako
 .config/mimeapps.list
 .config/mpd
@@ -49,6 +50,8 @@
 .local/bin/rec-start
 .local/bin/rec-stop
 .local/bin/resolve-convert
+.local/bin/local/umbriel-delete-left
+.local/bin/local/umbriel-reset-height
 .local/bin/virt-manager
 {{ end }}
 

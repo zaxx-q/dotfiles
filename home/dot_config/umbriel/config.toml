@@ -1,10 +1,9 @@
 # Umbriel entry point (managed by chezmoi). Reference: https://docs.noctalia.dev/umbriel/configuration/
 #
-# This file only says what to load; every setting lives in conf.d/, one topic per file:
+# Settings live in conf.d/, one topic per file, except the final cast-target rule:
 #   10 session      20 input        30 appearance     40 layout          45 scratchpads
 #   50 animation and effects        60 window rules   65 layer rules     70-76 keybinds
-# Umbriel merges the files in list order and applies this file LAST, so a setting written here would
-# override everything below, including config.local.toml. Keep it to the two lists.
+# Umbriel merges the files in list order and applies this file LAST, even after the Noctalia theme.
 # Paths are relative to this file, there is no globbing, and `~` and $VARIABLES are expanded.
 #
 # `[[window_rule]]`, `[[layer_rule]]` and `[[scratchpad]]` entries add up across files, `[keybinds]` is
@@ -49,3 +48,12 @@ files = [
   "config.local.toml",
   "noctalia.toml",
 ]
+
+# Keep this rule after Noctalia's scratchpad colours. A window share gets the niri ring and a
+# pulsing halo without changing border width. Whole-output shares use the vignette instead.
+[[window_rule]]
+match.is_cast_target = true
+border_color_focused = "#FFCC00FF"
+border_color_unfocused = "#FF9500FF"
+border_effect = "cast"
+border_effect_unfocused = true

@@ -120,6 +120,7 @@ If needed, these get automatically installed for you by DotFriedRice.
 | waybar                     | Highly customizable Wayland bar for wlroots compositors     |
 | wlr-randr                  | Change output scale and position of wlroots compositors     |
 | wlrctl _(AUR)_             | Utility for miscellaneous wlroots extensions                |
+| wtype                      | Wayland key events for app-aware line deletion              |
 | xdg-desktop-portal-gtk     | GTK backend for xdg-desktop-portal (file chooser, settings) |
 | xdg-desktop-portal-umbriel | Umbriel backend for xdg-desktop-portal (screen capture)     |
 | xdg-utils                  | Assist applications with desktop integration tasks          |

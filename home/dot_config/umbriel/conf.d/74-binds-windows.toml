@@ -22,13 +22,9 @@
 "Mod+Shift+C" = "window-center"  # Center all visible columns
 "Mod+BracketLeft" = "window-consume-or-expel-left"  # Consume / expel window to the left
 "Mod+BracketRight" = "window-consume-or-expel-right"  # Consume / expel window to the right
-"Mod+Comma" = "window-consume-from-right"  # Consume window into column
-# NOTE: approximate: Umbriel has no pure 'expel'; on a one-window column this stacks into the right neighbour
-"Mod+Period" = "window-consume-or-expel-right"  # Expel window from column
 "Mod+R" = "window-cycle-primary-extent"  # Cycle preset widths
 "Mod+Alt+R" = "window-cycle-secondary-extent"  # Cycle preset heights
-# NOTE: approximate: Umbriel has no reset-height; this steps the height presets backwards (Mod+Alt+R steps forwards)
-"Mod+Shift+R" = "window-cycle-secondary-extent-back"  # Reset window height
+"Mod+Shift+R" = { action = "spawn umbriel-reset-height", repeat = false }  # Reset height (equal share in scrolling, half otherwise)
 "Mod+Equal" = "window-modify-primary-extent +0.1"  # Increase column width
 "Mod+Minus" = "window-modify-primary-extent -0.1"  # Decrease column width
 "Mod+Alt+Equal" = "window-modify-secondary-extent +0.1"  # Increase window height

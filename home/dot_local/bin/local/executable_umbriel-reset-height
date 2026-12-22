@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Only scrolling tiles report a column. Count each tab group as one row,
+# and respect Umbriel's 10% minimum for the secondary extent.
+set -euo pipefail
+
+fraction=$(umbriel windows --json | jq -er '
+  first(.[] | select(.active)) as $win
+  | if $win.column < 0 then 0.5
+    else
+      [.[] | select(.workspace == $win.workspace and .scratchpad == $win.scratchpad
+                    and .column == $win.column and (.tab_hidden | not))]
+      | [0.1, 1 / length] | max
+    end
+')
+exec umbriel msg window-set-secondary-extent "$fraction"

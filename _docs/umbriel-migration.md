@@ -14,17 +14,17 @@ seven chezmoi profiles. A live login and screen sharing still need testing.
 
 ## What changed at a glance
 
-| Area            | Before (niri)                                           | Now (Umbriel)                                                                                        |
-| :-------------- | :------------------------------------------------------ | :--------------------------------------------------------------------------------------------------- |
-| Compositor      | `niri` (Fedora: COPR `yalter/niri-git`)                 | `umbriel` (Arch: `extra`, Fedora: Terra)                                                             |
-| Config          | one `~/.config/niri/config.kdl`, 813 lines              | `~/.config/umbriel/config.toml` (includes only), 15 files in `conf.d/`, optional `config.local.toml` |
-| Session entry   | `niri-uwsm.desktop`, `exec uwsm start` from `.zprofile` | `umbriel.desktop` (installed by the package), `exec start-umbriel` from `.zprofile`                  |
-| Session manager | uwsm                                                    | none, Umbriel does that part itself                                                                  |
-| Shell           | Noctalia through `noctalia.service`                     | same unit, now `After=umbriel.service` and `WantedBy=umbriel-session.target`                         |
-| Portals         | GNOME + GTK (`niri-portals.conf`)                       | Umbriel + GTK (`umbriel-portals.conf`)                                                               |
-| X11 apps        | `xwayland-satellite`                                    | Xwayland, started by Umbriel                                                                         |
-| Keyboard remap  | kanata                                                  | kanata, unchanged (comments only)                                                                    |
-| Keybinds        | 176                                                     | 174 ported (154 as they were, 20 adapted), 2 dropped, 113 new, 287 in total                          |
+| Area            | Before (niri)                                           | Now (Umbriel)                                                                                                 |
+| :-------------- | :------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------ |
+| Compositor      | `niri` (Fedora: COPR `yalter/niri-git`)                 | `umbriel` (Arch: `extra`, Fedora: Terra)                                                                      |
+| Config          | one `~/.config/niri/config.kdl`, 813 lines              | `~/.config/umbriel/config.toml` (includes and cast rule), 15 files in `conf.d/`, optional `config.local.toml` |
+| Session entry   | `niri-uwsm.desktop`, `exec uwsm start` from `.zprofile` | `umbriel.desktop` (installed by the package), `exec start-umbriel` from `.zprofile`                           |
+| Session manager | uwsm                                                    | none, Umbriel does that part itself                                                                           |
+| Shell           | Noctalia through `noctalia.service`                     | same unit, now `After=umbriel.service` and `WantedBy=umbriel-session.target`                                  |
+| Portals         | GNOME + GTK (`niri-portals.conf`)                       | Umbriel + GTK (`umbriel-portals.conf`)                                                                        |
+| X11 apps        | `xwayland-satellite`                                    | Xwayland, started by Umbriel                                                                                  |
+| Keyboard remap  | kanata                                                  | kanata, plus forward Delete on Muhenkan + Henkan                                                              |
+| Keybinds        | 176                                                     | 287 after migration; 231 active after simplifying the keymap                                                  |
 
 ## Decisions
 
@@ -76,15 +76,33 @@ On Arch the portal is listed in `packages.yaml` (the `umbriel` package depends
 on it anyway). On Fedora, Terra's `umbriel` RPM requires it, so DNF installs
 it automatically.
 
-### kanata: unchanged, with one consequence
+### kanata: thumb keys and the launcher
 
-Only comments changed in `home/.system/etc/kanata/config.kbd` (the Super+click
-wording and the name of the compose key option). CapsLock sends Meta the instant
+In `home/.system/etc/kanata/config.kbd`, Henkan is Backspace; holding Muhenkan
+turns it into forward Delete on the navigation layer. CapsLock sends Meta the instant
 it goes down, so Super+mouse chords work, and a quick tap takes that Meta back
 and sends Esc instead. Umbriel sees a Meta tap with nothing pressed in between,
 and its packaged config binds a bare `Mod` tap to the launcher, so every Esc tap
 on CapsLock would open it. That is why no bare `Mod` bind exists in this config.
-`Mod+Space` still opens the launcher, as it did in niri.
+Tap `Mod+Space` to open the launcher on Space release (within 250 ms). Hold
+both and press `A`, `S`, `D` or `F` for scratchpads instead. There is no need
+to wait before pressing a letter. Kanata sends `Mod+F5` through `Mod+F8`
+respectively, so those chords also work directly without Kanata. Ordinary
+Space and `Mod+Shift+Space` (bar toggle) pass through immediately.
+
+### Delete back to the start of the line
+
+`Mod+Backspace` (CapsLock + Henkan) runs `umbriel-delete-left`. It sends F13 to
+Kitty and VS Code. Zsh uses `backward-kill-line` unless the cursor is already at
+the start of the line. VS Code uses `deleteAllLeft` in an editable editor with no
+selection and forwards F13 to the integrated terminal. On machines with an
+existing VS Code keymap, merge the entries from
+`home/dot_config/private_Code/User/create_keybindings.json` into
+`~/.config/Code/User/keybindings.json` once; chezmoi only seeds missing files.
+
+Other apps get `Shift+Home` then `Backspace` via `wtype`. Home can stop at
+indentation or a visual line boundary. At column one, both this fallback and
+VS Code's native command can join the line to the previous one.
 
 ### How the session starts
 
@@ -102,31 +120,31 @@ on CapsLock would open it. That is why no bare `Mod` bind exists in this config.
 
 ## Where the config lives
 
-`config.toml` only says what to load. Umbriel merges the files in list order and
-applies `config.toml` last, so anything written there would override every file
-below it. Tables merge, `[[window_rule]]`, `[[layer_rule]]` and `[[scratchpad]]`
+Umbriel merges the included files in list order and applies `config.toml` last.
+Its cast-target rule takes priority over Noctalia's scratchpad colours.
+Tables merge, `[[window_rule]]`, `[[layer_rule]]` and `[[scratchpad]]`
 entries add up, and a later file wins on the same key or chord. Because the
 config has a `[keybinds]` table, Umbriel's built-in binds are not used: the
 files below are the complete set.
 
 | File                               | Contents                                                                                              |
 | :--------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `config.toml`                      | the two include lists, nothing else                                                                   |
+| `config.toml`                      | the two include lists and the final cast-target rule                                                  |
 | `conf.d/10-session.toml`           | `focus_on_activate`, `[environment]`, hot corner, notes on Noctalia start, lid and screencast prompts |
 | `conf.d/20-input.toml`             | keyboard (compose key, repeat), touchpad, mouse, cursor, primary paste off                            |
-| `conf.d/30-appearance.toml`        | Umbriel defaults, blur behind translucent windows, cast-target frame, your old look as comments       |
+| `conf.d/30-appearance.toml`        | Umbriel defaults, blur behind translucent windows, your old look as comments                          |
 | `conf.d/40-layout.toml`            | scrolling layout, width presets, stacking title bars, notes on the other layouts                      |
 | `conf.d/45-scratchpads.toml`       | drop-down terminal and the stash                                                                      |
 | `conf.d/50-animation-effects.toml` | animation presets, effect pools, active effects                                                       |
 | `conf.d/60-window-rules.toml`      | packaged rules, rules carried from niri, examples ready to enable                                     |
 | `conf.d/65-layer-rules.toml`       | Noctalia blur rules with a lower alpha cutoff for the bar                                             |
-| `conf.d/70-binds-shell.toml`       | 44 binds: Noctalia, Bar, Media & Hardware (with the one-hand media chords), Wallpaper                 |
+| `conf.d/70-binds-shell.toml`       | 41 binds: Noctalia, Bar, Media & Hardware (with the one-hand media chords), Wallpaper                 |
 | `conf.d/71-binds-apps.toml`        | 27 binds: Pointer, Applications, Tools                                                                |
 | `conf.d/72-binds-capture.toml`     | 13 binds: Screenshots & Capture                                                                       |
-| `conf.d/73-binds-system.toml`      | 17 binds: System, Monitors                                                                            |
-| `conf.d/74-binds-windows.toml`     | 48 binds: Windows, Layout, Focus, Move, Scroll Wheel                                                  |
-| `conf.d/75-binds-workspaces.toml`  | 34 binds: Workspaces, Workspace Numbers                                                               |
-| `conf.d/76-binds-umbriel.toml`     | 104 binds for features niri does not have                                                             |
+| `conf.d/73-binds-system.toml`      | 10 binds: System, Monitors                                                                            |
+| `conf.d/74-binds-windows.toml`     | 46 binds: Windows, Layout, Focus, Move, Scroll Wheel                                                  |
+| `conf.d/75-binds-workspaces.toml`  | 12 binds: Workspaces, Workspace Numbers                                                               |
+| `conf.d/76-binds-umbriel.toml`     | 81 binds including the three shortcut modes                                                           |
 | `config.local.toml`                | this machine only, created once by chezmoi, loaded after runtime toggles                              |
 | `noctalia.toml`                    | colours, written by Noctalia (last optional include, not tracked by chezmoi)                          |
 | `state/*.toml`                     | runtime toggles written by `toggle-umbriel-*` and `rec-start` (optional includes, not tracked)        |
@@ -140,9 +158,13 @@ real TOML files and compared on chord, action and options. Every top-level node
 of the old config was walked through by hand, and the tables below are the
 result.
 
-### Keybinds
+### Keybinds at migration time
 
-All 174 binds that were kept use the key they had in niri. 154 do the same thing
+This table and the appendix record the initial port, not today's active shortcuts.
+For current bindings see [Umbriel features](#umbriel-features-that-are-on-or-ready)
+or run `umbriel-keybinds --list`.
+
+All 174 binds that were kept used the key they had in niri. 154 do the same thing
 as before, written in Umbriel's action names. The only change in spelling is on
 twelve mouse-wheel chords, which Umbriel names `Wheel*` instead of
 `WheelScroll*`. Options came across everywhere (`repeat`, `cooldown_ms`,
@@ -170,7 +192,7 @@ twelve mouse-wheel chords, which Umbriel names `Wheel*` instead of
 | `Mod+F1`                                 | Noctalia keybind cheatsheet  | dropped                                                 | Use `Mod+Slash` to search or `Mod+Shift+Slash` for Umbriel’s overlay                                      |
 | `Mod+Alt+O`                              | `toggle-window-rule-opacity` | dropped                                                 | Umbriel has no per-window rule toggle. `Mod+Shift+O` still toggles glass for every window                 |
 
-The 113 binds that exist only in Umbriel are in `76-binds-umbriel.toml` (104),
+The original 113 extra bindings were in `76-binds-umbriel.toml` (104),
 `70-binds-shell.toml` (8 media chords) and `73-binds-system.toml` (Eye Candy).
 None uses a chord from the old config. The appendix lists all original binds.
 
@@ -233,7 +255,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 
 | Old rule                                                                       | Now                                                                                                                                                                                                          | Status                     |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------- |
-| Cast target: ring #ffcc00 / #ff9500, orange glow, tab colours                  | `30-appearance.toml`: a `match.is_cast_target` rule that colours the border green (Umbriel's example colour)                                                                                                 | carried, look changed      |
+| Cast target: ring #ffcc00 / #ff9500, orange glow, tab colours                  | `config.toml`: yellow/orange cast border and animated amber glow, no separate tab colours                                                                                                                    | carried, look changed      |
 | Corner radius 20, clip to geometry                                             | Umbriel's defaults (radius 10)                                                                                                                                                                               | left behind on purpose     |
 | Float list, 19 matches (plus 2 commented out)                                  | `60-window-rules.toml`: one list rule (15 app ids with `resolve`), four app-plus-title rules (gimp, soffice, thunar, virt-manager), one for zen. Picture-in-Picture comes from Umbriel's packaged title rule | carried                    |
 | `dfr.floating.kitty` / `dfr.floating.thunar`: floating, 33% x 50%              | same rule with `default_floating_size`                                                                                                                                                                       | carried                    |
@@ -256,7 +278,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | Script                                                              | Change                                                                                                                                                                                                       |
 | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toggle-niri-gaps`, `-glass`, `-touchpad` -> `toggle-umbriel-*`     | Each writes or removes a file in `~/.config/umbriel/state/` (an optional include) and runs `umbriel msg config-reload`, so the choice survives a restart. Flush mode is `gap = 0` plus `corner_radius = 0`   |
-| `niri-keybinds` -> `umbriel-keybinds`                               | Reads the include tree of `config.toml`, titles come from the trailing comments, the pick goes through Noctalia's dmenu. Menu chords show as `Mod+Ctrl+L, S`. `--list` prints the menu                       |
+| `niri-keybinds` -> `umbriel-keybinds`                               | Reads the include tree of `config.toml`, titles come from the trailing comments, the pick goes through Noctalia's dmenu. Menu chords show as `Mod+Apostrophe, S`. `--list` prints the menu                   |
 | `umbriel-window-info` (new)                                         | `Mod+F4`. Floating terminal with the focused window's fields and a `[[window_rule]]` to paste                                                                                                                |
 | `screen-toolkit`                                                    | Focused output from `umbriel outputs --json`. Window markup uses `noctalia msg screenshot-window` and falls back to a region capture                                                                         |
 | `rec-start`, `rec-stop`                                             | Open-maximized and the region struts go into `state/rec.toml`, which `rec-stop` removes. `REC_REGION_WIDTH` and `REC_REGION_HEIGHT` set the region (1920x1080). The old edits of `config.kdl.local` are gone |
@@ -276,7 +298,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | `run_onchange_before_00-create-dirs.sh.tmpl`                 | creates `~/.config/umbriel` when the package is installed                                                                                                                                                                       |
 | `run_onchange_before_10-install-packages.sh.tmpl`            | NVIDIA rule file renamed `51-limit-free-buffer-pool-umbriel.json`, matching process `umbriel` (a precaution, not measured)                                                                                                      |
 | `home/.chezmoitemplates/system-files`                        | `niri-uwsm.desktop` removed, the package installs `umbriel.desktop`                                                                                                                                                             |
-| `home/.system/etc/kanata/config.kbd`                         | comments only                                                                                                                                                                                                                   |
+| `home/.system/etc/kanata/config.kbd`                         | Muhenkan + Henkan sends Delete; Mod+Space doubles as the scratchpad layer                                                                                                                                                       |
 | `dot_config/systemd/user/noctalia.service`                   | ordered after `umbriel.service`, wanted by `umbriel-session.target`                                                                                                                                                             |
 | `dot_config/xdg-desktop-portal/`                             | `umbriel-portals.conf` added, `niri-portals.conf` deleted                                                                                                                                                                       |
 | `dot_config/umbriel/`                                        | new, see above                                                                                                                                                                                                                  |
@@ -291,23 +313,29 @@ with niri (the setting under it is untouched), a generic Wayland remark in
 
 Everything here is configured and bound. Press `Mod+Slash` for a searchable list
 of every bind, or `Mod+Shift+Slash` for Umbriel's own cheatsheet.
-`umbriel submap` prints which menu is active.
+Release the mode chord to see a temporary Noctalia notification with the next keys.
+`Esc` cancels; `umbriel submap` prints the active mode. Notifications can be hidden by Do Not Disturb.
+
+The lean keymap leaves `Mod+,` and `Mod+.` free; use `Mod+[` and `Mod+]` for
+consume/expel. Number shortcuts stop at 3, not the workspaces themselves.
+Extra movement, monitor and workspace chords are commented out in `conf.d/73-*`,
+`75-*` and `76-*`. The old local-only J/K moves now conflict with tab switching.
 
 | Feature             | Keys                                                                                                | What it does                                                                                                                                                                                                                |
 | :------------------ | :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scratchpads         | `Mod+Ctrl+Space`, `Mod+Alt+Space`, `Mod+Alt+Shift+Space`, `Mod+Ctrl+Tab`                            | Drop-down kitty that hides itself when its last window closes. The stash parks any window: show or hide it, send the focused window in or out, cycle through it                                                             |
+| Scratchpads         | Hold `Mod+Space` and press `A` terminal, `S` cycle, `D` send/restore, `F` show/hide stash           | To unstash, show the stash with `F`, focus the window and use `D` to return it to its saved workspace. Tap `S` repeatedly to cycle. Launches can join a visible pad                                                         |
 | Overview            | `Mod+Tab` (yours), `Mod+Shift+Tab`, top-left hot corner, four-finger swipe up or down               | Window overview, and the spread overview. Three fingers still switch workspaces                                                                                                                                             |
-| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab` (hold Alt), `Mod+Alt+Tab`                                                | Noctalia's switcher, and a jump back to the previously focused window. `Alt+Grave` is your old bind                                                                                                                         |
+| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab`                                                                          | Tap to go back to the previous window. Hold Alt and press Tab to cycle in most-recently-used order (`shell.window_switcher.mru`); Shift reverses                                                                            |
 | Cheatsheet          | `Mod+Shift+Slash`                                                                                   | Umbriel's keybind overlay, on demand only                                                                                                                                                                                   |
-| Four layouts        | `Mod+Ctrl+L`, then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle              | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly                |
-| Tab groups          | `Mod+Alt+Left`, `Mod+Alt+Right`, with `Shift` to move the tab, `Mod+Alt+Shift+T`                    | Next and previous tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
-| Effects             | `Mod+Ctrl+R`, then `B` border, `W` window, `S` screen, `C` cursor                                   | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
+| Four layouts        | `Mod+'` (Apostrophe), then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle      | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly                |
+| Reset height        | `Mod+Shift+R`                                                                                       | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                           |
+| Tab groups          | `Mod+Shift+K/J`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                      | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
+| Effects             | `Mod+Alt+'`, then `B` border, `W` window, `S` screen, `C` cursor                                    | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
 | Animations          | always on                                                                                           | Reveal on open and close, squash on move, a wipe between workspaces, elastic window dragging (`Mod` + left drag)                                                                                                            |
 | Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear              | Share a window or a monitor, or make the share follow the focused one. The first switch asks for confirmation                                                                                                               |
-| Window actions      | `Mod+Shift+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin to every workspace, minimize, restore, show desktop                                                                                                                                        |
-| Swap and move       | `Mod+Alt+Shift+A`, `D`, `Q`, `E`, `Mod+Shift+J`, `Mod+Shift+K`                                      | Swap with a neighbour, move a window down or up (in or out of a tab group)                                                                                                                                                  |
-| Workspaces          | `Mod+Backspace`, `Mod+Shift+1` to `9`, `Mod+Ctrl+1` to `9`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`        | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
-| Arrow-key focus     | `Mod+Left`, `Mod+Right`, `Mod+Up`, `Mod+Down`                                                       | The same as `Mod+A`, `D`, `W`, `S`                                                                                                                                                                                          |
+| Window actions      | `Mod+Shift+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                         |
+| Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                         | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                 |
+| Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`          | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
 | Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`            | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                        |
 | Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                   | Annotate a screenshot or the screen                                                                                                                                                                                         |
 | One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`            | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                               |
@@ -317,9 +345,13 @@ Defaults left as Umbriel ships them: corner radius, border width, gaps, shadows
 and colours (Noctalia writes the colours), blur behind translucent windows and
 Noctalia's surfaces, and the top-left hot corner. The startup cheatsheet stays
 off, and there is no bare `Mod` bind (see kanata). Effects
-cost power: border pulse and audio redraw the focused border continuously, and
-cursor and screen effects switch off direct scanout on that output while they
-draw. Delete the lines in `50-animation-effects.toml` to drop one.
+cost power: pulse redraws continuously, audio responds to spectrum changes,
+and cursor and screen effects disable direct scanout while they draw.
+
+The local shaders in `~/.config/umbriel/effects/` replace the stock pulse,
+audio and scanline examples. The music border needs Noctalia's audio provider.
+To re-enable suppressed scanlines on a window, focus it and use `Mod+Alt+'`
+then `W`; `Shift+W` toggles suppression. Inspect the result with `umbriel effects`.
 
 ### One-hand media keys
 
@@ -329,17 +361,16 @@ five chords for the left hand that need no Fn: hold CapsLock (`Mod`) and `Ctrl`,
 then tap the key. Plain `Mod` plus a letter is already taken by your window
 binds, and `Mod+Ctrl` is where the free keys near the home row are.
 
-| With `Mod+Ctrl` | What it does                                  | Same as                       |
-| :-------------- | :-------------------------------------------- | :---------------------------- |
-| `X`             | play or pause                                 | `XF86PickupPhone`             |
-| `Z`             | previous track                                | `XF86HangupPhone`             |
-| `C`             | next track                                    | `XF86Favorites`               |
-| `Q` / `E`       | seek back / forward 5 seconds, hold to repeat | `Mod+Shift+H` / `Mod+Shift+L` |
+| With `Mod+Ctrl` | What it does                                  | Same as                        |
+| :-------------- | :-------------------------------------------- | :----------------------------- |
+| `X`             | play or pause                                 | `XF86PickupPhone`              |
+| `Z`             | previous track                                | `XF86HangupPhone`              |
+| `C`             | next track                                    | `XF86Favorites`                |
+| `Q` / `E`       | seek back / forward 5 seconds, hold to repeat | `playerctl position 5-` / `5+` |
 
 They go through Noctalia (seeking through `playerctl`, like your old binds) and
 work on the lock screen. Volume, mute, microphone and brightness stay on the Fn
-keys only, and `Mod+Shift+H` and `Mod+Shift+L` still seek. The effects menu
-moved from `Mod+Ctrl+E` to `Mod+Ctrl+R` to make room for seek forward. Without
+keys only. The duplicate `Mod+Shift+H/L` seek bindings are gone. Without
 any chord at all, the laptop's own Fn Lock (Fn+Esc on a ThinkPad) makes the
 F-row send the media keys without Fn, and the Fn binds already handle them.
 
@@ -351,17 +382,17 @@ To restore other niri values, copy the relevant settings below into
 `~/.config/umbriel/config.local.toml`. It loads after the flush toggle, so avoid
 overriding side margins there if you want the toggle to control them.
 
-| Setting                   | In niri                                         | Umbriel default                             |
-| :------------------------ | :---------------------------------------------- | :------------------------------------------ |
-| Corner radius             | 20                                              | 10                                          |
-| Border (focus ring) width | 1 px                                            | 2 px                                        |
-| Gap between windows       | 1                                               | 8                                           |
-| Screen margins (struts)   | left 64, right 64, top 10, bottom 10            | none                                        |
-| Hot corner                | off                                             | top-left opens the overview                 |
-| Laptop panel              | eDP-1 pinned to 1920x1080@60.056 at 0,0         | preferred mode, automatic position          |
-| TrackPoint speed          | 0.4, flat                                       | follows the mouse (0.2, flat)               |
-| Cast-target frame         | #ffcc00 focused, #ff9500 unfocused, orange glow | green frame (`30-appearance.toml`), no glow |
-| Noctalia window size      | 1080x920                                        | 1020x900 (`60-window-rules.toml`)           |
+| Setting                   | In niri                                         | Umbriel default                            |
+| :------------------------ | :---------------------------------------------- | :----------------------------------------- |
+| Corner radius             | 20                                              | 10                                         |
+| Border (focus ring) width | 1 px                                            | 2 px                                       |
+| Gap between windows       | 1                                               | 8                                          |
+| Screen margins (struts)   | left 64, right 64, top 10, bottom 10            | none                                       |
+| Hot corner                | off                                             | top-left opens the overview                |
+| Laptop panel              | eDP-1 pinned to 1920x1080@60.056 at 0,0         | preferred mode, automatic position         |
+| TrackPoint speed          | 0.4, flat                                       | follows the mouse (0.2, flat)              |
+| Cast-target frame         | #ffcc00 focused, #ff9500 unfocused, orange glow | same colours, pulsing glow (`config.toml`) |
+| Noctalia window size      | 1080x920                                        | 1020x900 (`60-window-rules.toml`)          |
 
 ```toml
 # ~/.config/umbriel/config.local.toml (overrides conf.d/; theme colours load last)
@@ -428,32 +459,32 @@ sensitivity = 0.4
 
 ## Approximations, gaps and what was not verified
 
-| Item                                       | What to expect                                                                                                                       |
-| :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| `Mod+Shift+C`, `Mod+Period`, `Mod+Shift+R` | approximations of niri actions that Umbriel does not have, see the keybind table                                                     |
-| `Mod+Alt+O`                                | dropped                                                                                                                              |
-| `Mod+F4`                                   | reports the focused window only, there is no click-to-pick                                                                           |
-| Media chords on `Mod+Ctrl`                 | picked by reach and by what is free, not tried on your keyboard. If they feel wrong, swap the letters in `70-binds-shell.toml`       |
-| Alt+Tab                                    | niri's switcher had previews and a same-app filter (`Alt+Shift+Grave`). Noctalia's switcher has neither                              |
-| `Mod+F1`                                   | dropped; use `Mod+Slash` or `Mod+Shift+Slash`                                                                                        |
-| Hot corner                                 | On by default, off in niri. See the restore table.                                                                                   |
-| Outputs                                    | not pinned. `wlr-randr` and `output-scale` change outputs for the session only, so keep a lasting scale in `config.local.toml`       |
-| `output-scale`                             | tops out at 4.0 (niri's list went to 5.0)                                                                                            |
-| `toggle-umbriel-gaps`                      | Flush removes side margins, gaps and rounding. niri also removed vertical margins but kept a 1 px gap.                               |
-| `rec-start -r`                             | struts apply to the focused output and workspaces 1 to 9 only                                                                        |
-| Window markup in `screen-toolkit`          | depends on Noctalia's `screenshot-window`, and falls back to a region capture                                                        |
-| `noctalia.toml`                            | keep the relative filename last in `[include.optional]`. Noctalia appends it even if the same file is already included by full path. |
-| NVIDIA rule for `umbriel`                  | a precaution, not measured                                                                                                           |
-| `mpv.conf`                                 | its comment still blames niri for shared GPU memory. Revisit the setting if it does not apply to Umbriel                             |
-| Not run here                               | A live Umbriel session                                                                                                               |
+| Item                              | What to expect                                                                                                                       |
+| :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| `Mod+Shift+C`                     | approximation of a niri action that Umbriel does not have, see the keybind table                                                     |
+| `Mod+Alt+O`                       | dropped                                                                                                                              |
+| `Mod+F4`                          | reports the focused window only, there is no click-to-pick                                                                           |
+| Media chords on `Mod+Ctrl`        | picked by reach and by what is free, not tried on your keyboard. If they feel wrong, swap the letters in `70-binds-shell.toml`       |
+| Alt+Tab                           | Noctalia uses MRU order and has no niri-style same-app filter (`Alt+Shift+Grave`)                                                    |
+| `Mod+F1`                          | dropped; use `Mod+Slash` or `Mod+Shift+Slash`                                                                                        |
+| Hot corner                        | On by default, off in niri. See the restore table.                                                                                   |
+| Outputs                           | not pinned. `wlr-randr` and `output-scale` change outputs for the session only, so keep a lasting scale in `config.local.toml`       |
+| `output-scale`                    | tops out at 4.0 (niri's list went to 5.0)                                                                                            |
+| `toggle-umbriel-gaps`             | Flush removes side margins, gaps and rounding. niri also removed vertical margins but kept a 1 px gap.                               |
+| `rec-start -r`                    | struts apply to the focused output and workspaces 1 to 9 only                                                                        |
+| Window markup in `screen-toolkit` | depends on Noctalia's `screenshot-window`, and falls back to a region capture                                                        |
+| `noctalia.toml`                   | keep the relative filename last in `[include.optional]`. Noctalia appends it even if the same file is already included by full path. |
+| NVIDIA rule for `umbriel`         | a precaution, not measured                                                                                                           |
+| `mpv.conf`                        | its comment still blames niri for shared GPU memory. Revisit the setting if it does not apply to Umbriel                             |
+| Not run here                      | A live Umbriel session                                                                                                               |
 
-## Appendix: every old bind and where it went
+## Appendix: every old bind and where it went at migration time
 
 All 176 active binds of the old `config.kdl`, grouped by their old category.
 `same` means the action and options carried over, `adapted` means the key stayed
 and something else changed, `dropped` means it is gone. Long actions are
 shortened with an ellipsis, the full text is in `conf.d/70-` to `conf.d/75-`.
-The 113 Umbriel-only binds are in `conf.d/76-binds-umbriel.toml` (104),
+At migration time the 113 extra bindings were in `conf.d/76-binds-umbriel.toml` (104),
 `conf.d/70-binds-shell.toml` (8) and `conf.d/73-binds-system.toml` (1).
 
 ### Noctalia

@@ -4,7 +4,7 @@
 # Rules combine in order and a later value overrides an earlier one. Patterns are regular expressions
 # that match any part of the value, so anchor them with ^ and $. `umbriel windows --json | jq` shows the
 # app id and title of every open window. The global blur rule is in 30-appearance.toml, the cast-target frame
-# there too, the stacking-layout title bars in 40-layout.toml and the terminal scratchpad rule in
+# in config.toml, the stacking-layout title bars in 40-layout.toml and the terminal scratchpad rule in
 # 45-scratchpads.toml.
 #
 # Umbriel only reads its packaged /usr/share/umbriel/config.toml when there is no user config, so the

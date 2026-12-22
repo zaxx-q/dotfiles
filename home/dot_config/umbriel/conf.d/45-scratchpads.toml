@@ -2,24 +2,24 @@
 # Reference: https://docs.noctalia.dev/umbriel/scratchpad/
 #
 # Defining any [[scratchpad]] removes Umbriel's implicit "default" pad, so every scratchpad action has to
-# name one. The keys are in 76-binds-umbriel.toml:
-#   Mod+Ctrl+Space       show or hide the drop-down terminal (it is launched the first time)
-#   Mod+Alt+Space        show or hide the stash
-#   Mod+Alt+Shift+Space  send the focused window to the stash, or bring it back (toggle)
-#   Mod+Ctrl+Tab         step through the stash one window at a time
+# name one. Hold Mod+Space in Kanata, then press a letter (bindings in 76-binds-umbriel.toml):
+#   A  show or hide the drop-down terminal (it is launched the first time)
+#   S  step through the stash one window at a time
+#   D  send the focused window to the stash, or bring it back
+#   F  show or hide the stash
 # Applications you launch while a pad is shown join that pad; set capture_launches = false on a pad to stop that.
 
 [[scratchpad]]
 name = "terminal"
-spawn_when_empty = "kitty --class=dfr.scratchpad.kitty"
+spawn_when_empty = "kitty --single-instance --class=dfr.scratchpad.kitty"
 # Hide the pad when its last window closes, so the next toggle shows it and launches a new terminal in one press.
 hide_when_empty = true
 
 [[scratchpad]]
 name = "stash"
 
-# A kitty with this class always lands in the terminal pad and summons it, however it was started. There is
-# no --single-instance on purpose: that would hand the window to an older kitty process.
+# Kitty reuses its running process but gives this window its own Wayland app ID.
+# The class rule also routes launches made outside the scratchpad shortcut.
 [[window_rule]]
 match.app_id = "^dfr[.]scratchpad[.]kitty$"
 default_scratchpad = "terminal"

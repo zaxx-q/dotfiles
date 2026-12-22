@@ -5,7 +5,7 @@
 # Centering behaviour matches your niri config already (center_focused = "never" is the default).
 #
 # Umbriel has three more layouts than niri: dwindle, master and stacking. Change the current workspace with
-# Mod+Ctrl+L and then S (scrolling), D (dwindle), M (master), F (stacking) or Space (toggle), see
+# Mod+' (Apostrophe) and then S (scrolling), D (dwindle), M (master), F (stacking) or Space (toggle), see
 # 76-binds-umbriel.toml. To make another layout the default for every workspace: mode = "dwindle".
 
 [layout]

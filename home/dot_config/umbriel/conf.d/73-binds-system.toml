@@ -13,14 +13,14 @@
 "Mod+Shift+F12" = { action = "spawn umbriel-mode eye-candy --toggle", repeat = false }  # Toggle Eye Candy mode
 
 # Monitors
-"Mod+Ctrl+A" = "output-focus-left"  # Focus left monitor
-"Mod+Ctrl+S" = "output-focus-down"  # Focus lower monitor
-"Mod+Ctrl+W" = "output-focus-up"  # Focus upper monitor
-"Mod+Ctrl+D" = "output-focus-right"  # Focus right monitor
-"Mod+Ctrl+Alt+A" = "column-move-to-output-left"  # Move column to left monitor
-"Mod+Ctrl+Alt+S" = "column-move-to-output-down"  # Move column to lower monitor
-"Mod+Ctrl+Alt+W" = "column-move-to-output-up"  # Move column to upper monitor
-"Mod+Ctrl+Alt+D" = "column-move-to-output-right"  # Move column to right monitor
+# "Mod+Ctrl+A" = "output-focus-left"  # Focus left monitor
+# "Mod+Ctrl+S" = "output-focus-down"  # Focus lower monitor
+# "Mod+Ctrl+W" = "output-focus-up"  # Focus upper monitor
+# "Mod+Ctrl+D" = "output-focus-right"  # Focus right monitor
+# "Mod+Ctrl+Alt+A" = "column-move-to-output-left"  # Move column to left monitor
+# "Mod+Ctrl+Alt+S" = "column-move-to-output-down"  # Move column to lower monitor
+# "Mod+Ctrl+Alt+W" = "column-move-to-output-up"  # Move column to upper monitor
+# "Mod+Ctrl+Alt+D" = "column-move-to-output-right"  # Move column to right monitor
 "Mod+Shift+Equal" = "spawn output-scale +"  # Increase focused monitor scale
 "Mod+Shift+Minus" = "spawn output-scale -"  # Decrease focused monitor scale
 "Mod+Ctrl+M" = "spawn output-toggle-mouse-lock"  # Toggle output mouse hard lock

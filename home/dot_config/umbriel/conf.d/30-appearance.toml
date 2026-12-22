@@ -18,11 +18,3 @@ radius = 3
 # the same idea as niri's xray blur. Add blur_optimized = false to blur overlapping windows too, at a GPU cost.
 [[window_rule]]
 blur = true
-
-# Frame the window that is being screencast or screenshotted, whether or not it has focus, so an active
-# share is never forgotten (viewers never see the frame). This replaces your niri is-window-cast-target rule;
-# the green is Umbriel's packaged example colour, niri used #ffcc00 / #ff9500 with an orange glow.
-[[window_rule]]
-match.is_cast_target = true
-border_color_focused = "#40C057FF"
-border_color_unfocused = "#40C057FF"

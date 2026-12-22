@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Mod+Backspace: use native editing commands in Zsh and VS Code.
+set -euo pipefail
+
+app=$(umbriel focused-window --json | jq -er '.app_id')
+case "$app" in
+kitty | dfr.floating.kitty | dfr.scratchpad.kitty | dfr.kitty.* | com.microsoft.VSCode | code)
+  set -- -k F13
+  ;;
+*)
+  # GTK 3 misses the last symbol in wtype's keymap. A release-only
+  # placeholder keeps BackSpace usable without typing another character.
+  set -- -M shift -k Home -m shift -k BackSpace -p VoidSymbol
+  ;;
+esac
+
+# Let clients switch to the virtual keymap before typing and back afterwards.
+exec wtype -s 25 "$@" -s 25

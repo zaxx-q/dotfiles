@@ -49,8 +49,6 @@
 "XF86HangupPhone" = { action = "spawn noctalia msg media previous", allow_when_locked = true }  # Previous track
 "XF86PickupPhone" = { action = "spawn noctalia msg media toggle", allow_when_locked = true }  # Play / pause track
 "XF86Favorites" = { action = "spawn noctalia msg media next", allow_when_locked = true }  # Next track
-"Mod+Shift+H" = { action = "spawn playerctl position 5-", allow_when_locked = true }  # Seek -5 seconds
-"Mod+Shift+L" = { action = "spawn playerctl position 5+", allow_when_locked = true }  # Seek +5 seconds
 "XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }  # Volume up
 "XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }  # Volume down
 "XF86AudioMute" = { action = "spawn noctalia msg volume-mute", repeat = false, allow_when_locked = true }  # Volume mute

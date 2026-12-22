@@ -1,5 +1,4 @@
-# Umbriel-only binds: features niri does not have. Every chord here is free in your ported binds (a script
-# checked them against all of 70-75), and none of them takes a chord your old niri config used.
+# Umbriel shortcuts and optional alternatives to the main WASD bindings.
 # The trailing comment on each bind is its hotkey title, which `umbriel-keybinds` (Mod+Slash) lists; the
 # `# Category` comments group the entries there.
 #
@@ -7,10 +6,10 @@
 # for every CapsLock tap (see /etc/kanata/config.kbd), so it would pop the launcher up each time. Mod+Space
 # still opens it.
 #
-# Three binds open a menu: press the entry chord, then one key (Esc leaves):
-#   Mod+Ctrl+L  layout mode   S scrolling, D dwindle, M master, F stacking, Space cycle, X split direction,
+# Release the entry chord for a transient Noctalia hint, then press one key (Esc leaves).
+#   Mod+'       layout mode   S scrolling, D dwindle, M master, F stacking, Space cycle, X split direction,
 #               = / - master count, arrows halves, 1-4 quarters, C clear (the last two are stacking only)
-#   Mod+Ctrl+R  effects mode  B border, W window, S screen, C cursor (add Shift to toggle instead of cycle),
+#   Mod+Alt+'   effects mode  B border, W window, S screen, C cursor (add Shift to toggle instead of cycle),
 #               0 reset all
 #   Mod+Ctrl+Y  screencast    W / O share the focused window / output, Shift+W / Shift+O follow it,
 #               S stop following, C clear
@@ -20,47 +19,46 @@
 [keybinds]
 
 # Scratchpads
-"Mod+Ctrl+Space" = { action = "scratchpad-toggle terminal", repeat = false }  # Drop-down terminal
-"Mod+Alt+Space" = { action = "scratchpad-toggle stash", repeat = false }  # Show or hide the stash
-"Mod+Alt+Shift+Space" = { action = "window-toggle-scratchpad stash", repeat = false }  # Send window to the stash or bring it back
-"Mod+Ctrl+Tab" = "scratchpad-window-cycle stash"  # Cycle stash windows one at a time
+"Mod+F5" = { action = "scratchpad-toggle terminal", repeat = false }  # Mod+Space+A: Toggle drop-down terminal
+"Mod+F6" = "scratchpad-window-cycle stash"  # Mod+Space+S: Cycle stash windows
+"Mod+F7" = { action = "window-toggle-scratchpad stash", repeat = false }  # Mod+Space+D: Send window to stash or restore it
+"Mod+F8" = { action = "scratchpad-toggle stash", repeat = false }  # Mod+Space+F: Show or hide the stash
 
 # Overview and window switching
 "Mod+Shift+Tab" = { action = "overview-toggle spread", repeat = false }  # Window overview (spread)
 "Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }  # Window switcher (hold Alt)
 "Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false }  # Window switcher, reverse
-"Mod+Alt+Tab" = { action = "window-focus-last", repeat = false }  # Focus previously focused window
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }  # Keybind cheatsheet
 
-# Focus with the arrow keys (the WASD binds stay as they are)
-"Mod+Left" = "window-focus-or-output-left"  # Focus column left (or monitor)
-"Mod+Right" = "window-focus-or-output-right"  # Focus column right (or monitor)
-"Mod+Up" = "window-focus-or-workspace-up"  # Focus window up (or workspace)
-"Mod+Down" = "window-focus-or-workspace-down"  # Focus window down (or workspace)
+# Optional arrow alternatives to WASD
+# "Mod+Left" = "window-focus-or-output-left"  # Focus column left (or monitor)
+# "Mod+Right" = "window-focus-or-output-right"  # Focus column right (or monitor)
+# "Mod+Up" = "window-focus-or-workspace-up"  # Focus window up (or workspace)
+# "Mod+Down" = "window-focus-or-workspace-down"  # Focus window down (or workspace)
 
 # Windows
-"Mod+Shift+X" = { action = "window-kill", repeat = false }  # Force close window (kill)
+"Mod+Alt+X" = { action = "window-kill", repeat = false }  # Force close window (kill)
 "Mod+Ctrl+F" = { action = "window-toggle-maximize-to-edges", repeat = false }  # Maximize window to the screen edges
-"Mod+Ctrl+Shift+P" = { action = "window-toggle-pinned", repeat = false }  # Pin window to every workspace
+"Mod+Ctrl+Shift+P" = { action = "window-toggle-pinned", repeat = false }  # Pin above windows across workspaces on this monitor
 "Mod+Alt+M" = { action = "window-minimize", repeat = false }  # Minimize floating window
-"Mod+Alt+Shift+M" = { action = "window-restore-minimized", repeat = false }  # Restore minimized window
+"Mod+Alt+Shift+M" = { action = "window-restore-minimized", repeat = false }  # Restore latest minimized window on this workspace
 "Mod+Ctrl+Shift+D" = { action = "workspace-toggle-show-desktop", repeat = false }  # Show desktop (minimize or restore floating windows)
-"Mod+Alt+Shift+A" = "window-swap-left"  # Swap window with the one on the left
-"Mod+Alt+Shift+D" = "window-swap-right"  # Swap window with the one on the right
-"Mod+Alt+Shift+Q" = "window-swap-previous"  # Swap window with the previous one
-"Mod+Alt+Shift+E" = "window-swap-next"  # Swap window with the next one
-"Mod+Shift+J" = "window-move-down"  # Move window down (into or out of a tab group)
-"Mod+Shift+K" = "window-move-up"  # Move window up (into or out of a tab group)
+# "Mod+Alt+Shift+A" = "window-swap-left"  # Swap window with the one on the left
+# "Mod+Alt+Shift+D" = "window-swap-right"  # Swap window with the one on the right
+# "Mod+Alt+Shift+Q" = "window-swap-previous"  # Swap window with the previous one
+# "Mod+Alt+Shift+E" = "window-swap-next"  # Swap window with the next one
+# "Mod+Shift+J" = "window-move-down"  # Move window down (into or out of a tab group)
+# "Mod+Shift+K" = "window-move-up"  # Move window up (into or out of a tab group)
 
 # Tab groups
-"Mod+Alt+Right" = "column-focus-tab-next"  # Next tab
-"Mod+Alt+Left" = "column-focus-tab-previous"  # Previous tab
+"Mod+Shift+K" = "column-focus-tab-previous"  # Previous tab
+"Mod+Shift+J" = "column-focus-tab-next"  # Next tab
 "Mod+Alt+Shift+Right" = "column-move-tab-next"  # Move tab right
 "Mod+Alt+Shift+Left" = "column-move-tab-previous"  # Move tab left
 "Mod+Alt+Shift+T" = { action = "column-toggle-tab-bar", repeat = false }  # Show or hide the tab bar
 
 # Layouts
-"Mod+Ctrl+L" = { action = "submap layout", repeat = false }  # Layout mode (S D M F, Space, X)
+"Mod+Apostrophe" = { action = "submap layout", release = "spawn notify-send -e -t 3500 -a Umbriel 'Layouts · Esc exits' 'S scrolling · D dwindle · M master · F stacking\nSpace cycle · X split · =/- masters\nArrows halves · 1–4 quarters · C clear'", repeat = false }  # Layout mode (S D M F, Space, X)
 "submap[layout],S" = { action = "workspace-set-layout scrolling", submap = "reset" }  # Layout mode: scrolling
 "submap[layout],D" = { action = "workspace-set-layout dwindle", submap = "reset" }  # Layout mode: dwindle
 "submap[layout],M" = { action = "workspace-set-layout master", submap = "reset" }  # Layout mode: master
@@ -83,7 +81,7 @@
 "Mod+Ctrl+T" = "layout-toggle-split"  # Toggle split direction (dwindle layout)
 
 # Effects
-"Mod+Ctrl+R" = { action = "submap effects", repeat = false }  # Effects mode (B W S C, 0 resets)
+"Mod+Alt+Apostrophe" = { action = "submap effects", release = "spawn notify-send -e -t 3500 -a Umbriel 'Effects · Esc exits' 'B border · W window · S screen · C cursor\nShift + letter toggles · 0 resets'", repeat = false }  # Effects mode (B W S C, 0 resets)
 "submap[effects],B" = { action = "effect-border-cycle borders", submap = "reset" }  # Effects mode: cycle border effect of the focused window
 "submap[effects],Shift+B" = { action = "effect-border-toggle", submap = "reset" }  # Effects mode: toggle border effect
 "submap[effects],W" = { action = "effect-window-cycle windows", submap = "reset" }  # Effects mode: cycle window effect of the focused window
@@ -96,7 +94,7 @@
 "submap[effects],Escape" = "submap reset"  # Effects mode: leave
 
 # Screencast
-"Mod+Ctrl+Y" = { action = "submap cast", repeat = false }  # Screencast target (W O, Shift to follow, S C)
+"Mod+Ctrl+Y" = { action = "submap cast", release = "spawn notify-send -e -t 3500 -a Umbriel 'Screencast · Esc exits' 'W window · O output · Shift to follow\nS stop following · C clear'", repeat = false }  # Screencast target (W O, Shift to follow, S C)
 "submap[cast],W" = { action = "screencast-set-window", submap = "reset" }  # Screencast: share the focused window
 "submap[cast],O" = { action = "screencast-set-output", submap = "reset" }  # Screencast: share the focused monitor
 "submap[cast],Shift+W" = { action = "screencast-follow-window", submap = "reset" }  # Screencast: follow the focused window
@@ -106,27 +104,27 @@
 "submap[cast],Escape" = "submap reset"  # Screencast: leave
 
 # Workspaces
-"Mod+Backspace" = { action = "workspace-focus-last", repeat = false }  # Back to the previous workspace
+"Mod+Alt+Tab" = { action = "workspace-focus-last", repeat = false }  # Back to the previous workspace
 "Mod+Ctrl+H" = { action = "workspace-return-home", repeat = false }  # Return moved workspace to its home monitor
 "Mod+Ctrl+Shift+H" = { action = "workspace-return-home --all", repeat = false }  # Return all moved workspaces home
 "Mod+Shift+1" = "window-move-to-workspace --index 1"  # Move window to workspace 1 and follow
 "Mod+Shift+2" = "window-move-to-workspace --index 2"  # Move window to workspace 2 and follow
 "Mod+Shift+3" = "window-move-to-workspace --index 3"  # Move window to workspace 3 and follow
-"Mod+Shift+4" = "window-move-to-workspace --index 4"  # Move window to workspace 4 and follow
-"Mod+Shift+5" = "window-move-to-workspace --index 5"  # Move window to workspace 5 and follow
-"Mod+Shift+6" = "window-move-to-workspace --index 6"  # Move window to workspace 6 and follow
-"Mod+Shift+7" = "window-move-to-workspace --index 7"  # Move window to workspace 7 and follow
-"Mod+Shift+8" = "window-move-to-workspace --index 8"  # Move window to workspace 8 and follow
-"Mod+Shift+9" = "window-move-to-workspace --index 9"  # Move window to workspace 9 and follow
+# "Mod+Shift+4" = "window-move-to-workspace --index 4"  # Move window to workspace 4 and follow
+# "Mod+Shift+5" = "window-move-to-workspace --index 5"  # Move window to workspace 5 and follow
+# "Mod+Shift+6" = "window-move-to-workspace --index 6"  # Move window to workspace 6 and follow
+# "Mod+Shift+7" = "window-move-to-workspace --index 7"  # Move window to workspace 7 and follow
+# "Mod+Shift+8" = "window-move-to-workspace --index 8"  # Move window to workspace 8 and follow
+# "Mod+Shift+9" = "window-move-to-workspace --index 9"  # Move window to workspace 9 and follow
 "Mod+Ctrl+1" = "window-move-to-workspace-silent --index 1"  # Send window to workspace 1 and stay
 "Mod+Ctrl+2" = "window-move-to-workspace-silent --index 2"  # Send window to workspace 2 and stay
 "Mod+Ctrl+3" = "window-move-to-workspace-silent --index 3"  # Send window to workspace 3 and stay
-"Mod+Ctrl+4" = "window-move-to-workspace-silent --index 4"  # Send window to workspace 4 and stay
-"Mod+Ctrl+5" = "window-move-to-workspace-silent --index 5"  # Send window to workspace 5 and stay
-"Mod+Ctrl+6" = "window-move-to-workspace-silent --index 6"  # Send window to workspace 6 and stay
-"Mod+Ctrl+7" = "window-move-to-workspace-silent --index 7"  # Send window to workspace 7 and stay
-"Mod+Ctrl+8" = "window-move-to-workspace-silent --index 8"  # Send window to workspace 8 and stay
-"Mod+Ctrl+9" = "window-move-to-workspace-silent --index 9"  # Send window to workspace 9 and stay
+# "Mod+Ctrl+4" = "window-move-to-workspace-silent --index 4"  # Send window to workspace 4 and stay
+# "Mod+Ctrl+5" = "window-move-to-workspace-silent --index 5"  # Send window to workspace 5 and stay
+# "Mod+Ctrl+6" = "window-move-to-workspace-silent --index 6"  # Send window to workspace 6 and stay
+# "Mod+Ctrl+7" = "window-move-to-workspace-silent --index 7"  # Send window to workspace 7 and stay
+# "Mod+Ctrl+8" = "window-move-to-workspace-silent --index 8"  # Send window to workspace 8 and stay
+# "Mod+Ctrl+9" = "window-move-to-workspace-silent --index 9"  # Send window to workspace 9 and stay
 
 # Zoom and pointer
 "Mod+Ctrl+Equal" = "zoom-in"  # Zoom in on the monitor under the pointer
