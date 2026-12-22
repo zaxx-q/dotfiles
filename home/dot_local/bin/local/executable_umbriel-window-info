@@ -2,9 +2,7 @@
 # Show what Umbriel knows about the focused window (app id, title, state,
 # output, workspace, ...) together with a window rule to start from.
 #
-# niri has a click-to-pick command for this, Umbriel does not, so this reports
-# the focused window. It is read before the terminal opens because the new
-# terminal takes the focus. Used by Mod+F4.
+# Mod+F4 reads the focused window before opening the terminal, which takes focus.
 #
 #   umbriel-window-info            read the focused window, show it in a terminal
 #   umbriel-window-info --show F   show the window saved in file F (internal)

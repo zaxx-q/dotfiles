@@ -37,8 +37,7 @@ systemd user manager and D-Bus activation, and runs the compositor as
 and `graphical-session.target`. Every command Umbriel launches (autostart,
 `spawn`) gets its own transient scope under `app.slice`, which is what
 `uwsm-app` was for, and a quit goes through `umbriel-shutdown.target`. Keeping
-uwsm would mean two supervisors for one session, so it was removed. Going back
-to niri means reverting this change and keeping your old `~/.config/niri`.
+uwsm would mean two supervisors for one session, so it was removed.
 
 | uwsm piece                            | Replacement                                                                            |
 | :------------------------------------ | :------------------------------------------------------------------------------------- |
@@ -305,9 +304,9 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | `README.md`, `_docs/packages.md`, `_docs/upstream-sync.md`   | wording and package names                                                                                                                                                                                                       |
 | deleted                                                      | `dot_config/niri/`, `dot_config/uwsm/`, `home/.system/usr/share/wayland-sessions/niri-uwsm.desktop`                                                                                                                             |
 
-Left alone on purpose: the comment in `mpv.conf` that says mpv shares GPU memory
-with niri (the setting under it is untouched), a generic Wayland remark in
-`pin-to-screen`, and the OBS scene named "niri capture".
+The follow-up cleanup renamed the OBS scene from "niri capture" to "Desktop
+capture" without changing source IDs or the local PipeWire restore token.
+The mpv image profile still uses X11 via Xwayland.
 
 ## Umbriel features that are on or ready
 
@@ -321,25 +320,25 @@ consume/expel. Number shortcuts stop at 3, not the workspaces themselves.
 Extra movement, monitor and workspace chords are commented out in `conf.d/73-*`,
 `75-*` and `76-*`. The old local-only J/K moves now conflict with tab switching.
 
-| Feature             | Keys                                                                                                | What it does                                                                                                                                                                                                                |
-| :------------------ | :-------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scratchpads         | Hold `Mod+Space` and press `A` terminal, `S` cycle, `D` send/restore, `F` show/hide stash           | To unstash, show the stash with `F`, focus the window and use `D` to return it to its saved workspace. Tap `S` repeatedly to cycle. Launches can join a visible pad                                                         |
-| Overview            | `Mod+Tab` (yours), `Mod+Shift+Tab`, top-left hot corner, four-finger swipe up or down               | Window overview, and the spread overview. Three fingers still switch workspaces                                                                                                                                             |
-| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab`                                                                          | Tap to go back to the previous window. Hold Alt and press Tab to cycle in most-recently-used order (`shell.window_switcher.mru`); Shift reverses                                                                            |
-| Cheatsheet          | `Mod+Shift+Slash`                                                                                   | Umbriel's keybind overlay, on demand only                                                                                                                                                                                   |
-| Four layouts        | `Mod+'` (Apostrophe), then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle      | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly                |
-| Reset height        | `Mod+Shift+R`                                                                                       | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                           |
-| Tab groups          | `Mod+Shift+K/J`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                      | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
-| Effects             | `Mod+Alt+'`, then `B` border, `W` window, `S` screen, `C` cursor                                    | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
-| Animations          | always on                                                                                           | Reveal on open and close, squash on move, a wipe between workspaces, elastic window dragging (`Mod` + left drag)                                                                                                            |
-| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear              | Share a window or a monitor, or make the share follow the focused one. The first switch asks for confirmation                                                                                                               |
-| Window actions      | `Mod+Shift+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                         |
-| Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                         | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                 |
-| Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`          | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
-| Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`            | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                        |
-| Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                   | Annotate a screenshot or the screen                                                                                                                                                                                         |
-| One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`            | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                               |
-| Ready to enable     | edit `60-window-rules.toml`                                                                         | `block_capture` for KeePassXC, `background_render` for OBS, both as commented rules                                                                                                                                         |
+| Feature             | Keys                                                                                              | What it does                                                                                                                                                                                                                |
+| :------------------ | :------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scratchpads         | Hold `Mod+Space` and press `A` terminal, `S` cycle, `D` send/restore, `F` show/hide stash         | To unstash, show the stash with `F`, focus the window and use `D` to return it to its saved workspace. Tap `S` repeatedly to cycle. Launches can join a visible pad                                                         |
+| Overview            | `Mod+Tab` (yours), `Mod+Shift+Tab`, top-left hot corner, four-finger swipe up or down             | Window overview, and the spread overview. Three fingers still switch workspaces                                                                                                                                             |
+| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab`                                                                        | Tap to go back to the previous window. Hold Alt and press Tab to cycle in most-recently-used order (`shell.window_switcher.mru`); Shift reverses                                                                            |
+| Cheatsheet          | `Mod+Shift+Slash`                                                                                 | Umbriel's keybind overlay, on demand only                                                                                                                                                                                   |
+| Four layouts        | `Mod+'` (Apostrophe), then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle    | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly                |
+| Reset height        | `Mod+Shift+R`                                                                                     | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                           |
+| Tab groups          | `Mod+Shift+K/J`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                    | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
+| Effects             | `Mod+Alt+'`, then `B` border, `W` window, `S` screen, `C` cursor                                  | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
+| Animations          | always on                                                                                         | Reveal on open and close, squash on move, a wipe between workspaces, elastic window dragging (`Mod` + left drag)                                                                                                            |
+| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Share a window or a monitor, or make the share follow the focused one. The first switch asks for confirmation                                                                                                               |
+| Window actions      | `Mod+Alt+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                         |
+| Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                       | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                 |
+| Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`        | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
+| Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`          | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                        |
+| Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                 | Annotate a screenshot or the screen                                                                                                                                                                                         |
+| One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`          | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                               |
+| Ready to enable     | edit `60-window-rules.toml`                                                                       | `block_capture` for KeePassXC, `background_render` for OBS, both as commented rules                                                                                                                                         |
 
 Defaults left as Umbriel ships them: corner radius, border width, gaps, shadows
 and colours (Noctalia writes the colours), blur behind translucent windows and
@@ -446,16 +445,13 @@ sensitivity = 0.4
 7. Try the media chords with one hand: hold CapsLock and `Ctrl`, then `X` plays
    or pauses, `Z` goes back and `C` skips. If a key feels wrong, swap letters in
    `70-binds-shell.toml`.
-8. OBS: the "niri capture" scene stores a PipeWire restore token from the old
-   portal. Open its source properties and pick the screen or window once through
-   Umbriel's portal.
-9. Optional: clean up only after testing the new session. Chezmoi does not
-   remove files it no longer manages: `~/.config/niri` (keep it if you want
-   niri as a fallback), `~/.config/uwsm`,
-   `~/.config/xdg-desktop-portal/niri-portals.conf`,
-   `~/.local/bin/local/toggle-niri-gaps`, `toggle-niri-glass`,
-   `toggle-niri-touchpad` and `niri-keybinds`, and, as root,
-   `/usr/share/wayland-sessions/niri-uwsm.desktop`.
+8. Check the "Desktop capture" scene in OBS. If the preview is blank, open
+   the source properties and select the screen or window again.
+9. After testing, back up local changes before removing obsolete files.
+   Chezmoi does not uninstall packages or remove unmanaged files. Check the
+   old compositor and session packages, COPR, custom login entry, portal
+   config, helper scripts and session-specific Noctalia link. Keep Umbriel's
+   own session link, Xwayland server and GTK portal.
 
 ## Approximations, gaps and what was not verified
 
@@ -475,8 +471,7 @@ sensitivity = 0.4
 | Window markup in `screen-toolkit` | depends on Noctalia's `screenshot-window`, and falls back to a region capture                                                        |
 | `noctalia.toml`                   | keep the relative filename last in `[include.optional]`. Noctalia appends it even if the same file is already included by full path. |
 | NVIDIA rule for `umbriel`         | a precaution, not measured                                                                                                           |
-| `mpv.conf`                        | its comment still blames niri for shared GPU memory. Revisit the setting if it does not apply to Umbriel                             |
-| Not run here                      | A live Umbriel session                                                                                                               |
+| `mpv.conf`                        | The image profile uses X11; the relative memory use of `wlshm` on Umbriel has not been measured.                                     |
 
 ## Appendix: every old bind and where it went at migration time
 

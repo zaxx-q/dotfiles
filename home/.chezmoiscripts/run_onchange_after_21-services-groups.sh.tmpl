@@ -75,8 +75,8 @@ else
     [[ " ${flags[*]} " == *" --user"* ]] || prefix=(sudo)
 
     if systemctl cat "${flags[@]}" "${service}" >/dev/null 2>&1; then
-      # An old niri target link makes is-enabled true. Enable Noctalia again
-      # to add the Umbriel link without removing the fallback session's link.
+      # is-enabled can refer to another session. Ensure Noctalia is linked
+      # to umbriel-session.target even when upgrading an existing install.
       if [[ "${service}" != "noctalia.service" ]] && "${prefix[@]}" systemctl "${flags[@]}" --quiet is-enabled "${service}"; then
         _skipping "'${service}' already enabled"
       else

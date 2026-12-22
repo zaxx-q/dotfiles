@@ -1,17 +1,16 @@
 # Input: keyboard, touchpad, mouse, cursor and clipboard.
 # Reference: https://docs.noctalia.dev/umbriel/input/ and /pointer-and-focus/
 #
-# These are your own functional preferences carried over from niri (speeds, tap to click, repeat rate).
 # Gestures are left at Umbriel's defaults: three fingers switch workspaces, four fingers up opens the
 # overview and four fingers down opens the spread overview.
 
 [input]
-# Disable primary-selection (middle-click) paste, like niri's `clipboard { disable-primary }`.
+# Disable primary-selection (middle-click) paste.
 middle_click_paste = false
 
 [input.keyboard]
 # Compose key on the Menu key. Setting `options` means Umbriel no longer reads the layout from
-# `localectl set-x11-keymap` (niri behaved the same way), so the layout falls back to "us".
+# `localectl set-x11-keymap`, so the layout falls back to "us".
 # On a machine with another layout add `layout = "..."` to config.local.toml.
 options = "compose:menu"
 repeat_delay = 200
@@ -26,8 +25,7 @@ accel_profile = "flat"
 sensitivity = 0.7
 click_method = "button_areas"
 
-# libinput treats a TrackPoint as a pointer, so it follows [input.mouse]. Your niri config gave it a
-# speed of 0.4; that needs the exact device name, see the example in config.local.toml.
+# TrackPoints use these settings too. For a device-specific speed, see config.local.toml.
 [input.mouse]
 accel_profile = "flat"
 sensitivity = 0.2

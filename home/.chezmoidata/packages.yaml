@@ -137,7 +137,7 @@ packages:
       # Terra's umbriel RPM requires xdg-desktop-portal-umbriel.
       - xdg-desktop-portal-gtk
       - xdg-utils
-      # Umbriel starts Xwayland itself (no xwayland-satellite needed).
+      # Umbriel starts Xwayland directly.
       - xorg-x11-server-Xwayland
       - zathura
       - zathura-djvu
@@ -186,9 +186,6 @@ packages:
     # COPR repositories enabled in GUI mode, format "owner/project".
     coprs:
       # Kitty is in Fedora's official repositories; no terminal COPR is needed.
-      # (The yalter/niri-git COPR is gone: Umbriel comes from Terra. To keep
-      # niri around as a fallback session, add "niri" to gui_extras and
-      # "yalter/niri-git" to coprs_extras in ~/.config/chezmoi/chezmoi.toml.)
       - lionheartp/Hyprland
       - fed500/kew
       - cboxdoerfer/fsearch
@@ -306,7 +303,7 @@ packages:
       - xdg-desktop-portal-gtk
       - xdg-desktop-portal-umbriel
       - xdg-utils
-      # Umbriel starts Xwayland itself (no xwayland-satellite needed).
+      # Umbriel starts Xwayland directly.
       - xorg-xwayland
       - zathura
       - zathura-djvu

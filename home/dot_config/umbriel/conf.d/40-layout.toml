@@ -1,12 +1,8 @@
 # Layout: the scrolling layout stays the default, with Umbriel's recommended starting width.
 # Reference: https://docs.noctalia.dev/umbriel/layout/ and /layout-scrolling/
 #
-# Keep Umbriel's 8 px gaps and no extra vertical margins (niri: 1 px gaps, 10 px top/bottom).
-# Centering behaviour matches your niri config already (center_focused = "never" is the default).
-#
-# Umbriel has three more layouts than niri: dwindle, master and stacking. Change the current workspace with
-# Mod+' (Apostrophe) and then S (scrolling), D (dwindle), M (master), F (stacking) or Space (toggle), see
-# 76-binds-umbriel.toml. To make another layout the default for every workspace: mode = "dwindle".
+# Mod+' then S (scrolling), D (dwindle), M (master), F (stacking) or Space (cycle)
+# changes the current workspace. Set mode under [layout] to change the default.
 
 [layout]
 extent_presets = [0.333, 0.5, 0.667]
@@ -17,11 +13,10 @@ left = 64
 right = 64
 
 [layout.scrolling]
-# New columns start at half the output width (packaged value; niri's default was the same).
+# New columns start at half the output width.
 default_extent_fraction = 0.5
 
-# Tab groups: the niri tab indicator (red / gray / blue, on the right) is replaced by Umbriel's own tab bar
-# on top of the column; your Mod+Alt+T (column-toggle-tabbed) still turns a column into tabs. Defaults are kept.
+# Mod+Alt+T turns a column into tabs. Mod+Alt+Shift+T toggles the tab bar.
 
 # The stacking layout is freeform overlapping windows, so give them title bars there and nowhere else
 # (the global title bar mode stays "off"). Packaged example rule.

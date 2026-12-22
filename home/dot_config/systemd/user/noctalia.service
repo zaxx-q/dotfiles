@@ -16,5 +16,4 @@ ExecStartPost=-%h/.local/bin/local/umbriel-mode general
 Restart=on-failure
 
 [Install]
-# Started by Umbriel's own session target, no uwsm involved.
 WantedBy=umbriel-session.target

@@ -1,4 +1,4 @@
-# Scratchpads: windows that live off the workspaces and pop up on a key. niri has no equivalent.
+# Scratchpads: windows that live off the workspaces and pop up on a key.
 # Reference: https://docs.noctalia.dev/umbriel/scratchpad/
 #
 # Defining any [[scratchpad]] removes Umbriel's implicit "default" pad, so every scratchpad action has to

@@ -1,4 +1,4 @@
-# Window rules: Umbriel's packaged rules first, then the ones carried over from your niri config.
+# Window rules: Umbriel's packaged rules first, then application-specific overrides.
 # Reference: https://docs.noctalia.dev/umbriel/window-rules/
 #
 # Rules combine in order and a later value overrides an earlier one. Patterns are regular expressions
@@ -12,7 +12,7 @@
 
 # ---- Packaged rules ---------------------------------------------------------------------------------------
 
-# Noctalia's settings window. (niri rule: floating 1080x920; Umbriel's packaged size is 1020x900.)
+# Noctalia's settings window.
 [[window_rule]]
 match.app_id = "^dev.noctalia.Noctalia$"
 default_floating = true
@@ -29,8 +29,8 @@ match.app_id = "^dev.noctalia.UmbrielShortcuts$"
 default_floating = true
 default_floating_size_px = { width = 940, height = 640 }
 
-# Picture-in-Picture windows float in the bottom-right corner. This also covers the zen PiP window that
-# your niri float list named. To keep focus on your current window when one opens, uncomment both lines.
+# Picture-in-Picture windows float in the bottom-right corner. Uncomment the two focus
+# settings below to keep focus on the current window when a player opens.
 [[window_rule]]
 match.title = "^(Picture-in-Picture|Picture in picture)$"
 default_floating = true
@@ -39,17 +39,16 @@ default_position = { x = 20, y = 20, anchor = "bottom_right" }
 # default_focused = false
 # focus_on_activate = false
 
-# Steam's notification toasts stay out of the way (your niri rule for them was disabled).
+# Steam's notification toasts stay out of the way.
 [[window_rule]]
 match.title = "^notificationtoasts_.+_desktop"
 default_position = { x = 0, y = 0, anchor = "bottom_right" }
 default_focused = false
 default_pinned = true
 
-# ---- Carried over from niri -------------------------------------------------------------------------------
+# ---- Application overrides -------------------------------------------------------------------------------
 
-# Float these by default (niri: the "Float these by default" rule). Dialogs already float in Umbriel and
-# the portal file choosers carry an xdg-desktop-portal app id, so those entries mostly make it explicit.
+# Float these applications and file choosers by default.
 [[window_rule]]
 match.app_id = [
   "^Pinentry-gtk$",
@@ -104,8 +103,7 @@ match.app_id = ["^dfr[.]floating[.]kitty$", "^dfr[.]floating[.]thunar$"]
 default_floating = true
 default_floating_size = { width = 0.33, height = 0.5 }
 
-# Screenshot annotation tool. niri also set a minimum size of 730x300; Umbriel has no minimum-size rule, so
-# if the window opens too small, resize it once or give it a size here: default_floating_size_px.
+# Screenshot annotation tool. If it opens too small, set default_floating_size_px here.
 [[window_rule]]
 match.app_id = "^dev[.]tensaku[.]Tensaku$"
 default_floating = true
@@ -131,14 +129,12 @@ default_scrolling_extent = 0.33333
 default_maximize_to_edges = false
 
 # ---- Ready to enable --------------------------------------------------------------------------------------
-# These were switched off in your niri config. Remove the leading # to enable them.
 
-# Hide KeePassXC from screenshots and screen shares (niri: block-out-from "screencast").
+# Hide KeePassXC from screenshots and screen shares.
 # [[window_rule]]
 # match.app_id = "^KeePassXC$"
 # block_capture = true
 
-# Umbriel extras worth knowing about (not in niri):
 # Keep OBS drawing while it sits on another workspace, if its preview or recording stalls there.
 # [[window_rule]]
 # match.app_id = "^obs$"

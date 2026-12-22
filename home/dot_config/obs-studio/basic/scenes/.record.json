@@ -187,7 +187,7 @@
         },
         {
             "prev_ver": 537001986,
-            "name": "niri capture",
+            "name": "Desktop capture",
             "uuid": "2b6b2258-095b-4860-adef-f7850cf196c9",
             "id": "scene",
             "versioned_id": "scene",
@@ -449,11 +449,11 @@
     "groups": [],
     "scene_order": [
         {
-            "name": "niri capture"
+            "name": "Desktop capture"
         }
     ],
-    "current_scene": "niri capture",
-    "current_program_scene": "niri capture",
+    "current_scene": "Desktop capture",
+    "current_program_scene": "Desktop capture",
     "canvases": [],
     "current_transition": "Fade",
     "transition_duration": 50,

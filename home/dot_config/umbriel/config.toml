@@ -49,7 +49,7 @@ files = [
   "noctalia.toml",
 ]
 
-# Keep this rule after Noctalia's scratchpad colours. A window share gets the niri ring and a
+# Keep this rule after Noctalia's scratchpad colours. A shared window gets a gold border and a
 # pulsing halo without changing border width. Whole-output shares use the vignette instead.
 [[window_rule]]
 match.is_cast_target = true

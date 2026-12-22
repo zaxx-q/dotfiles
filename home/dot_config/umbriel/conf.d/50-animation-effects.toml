@@ -1,4 +1,4 @@
-# Animations and effects: features niri does not have, switched on so you can try them.
+# Animations, shader presets and effect pools.
 # Reference: https://docs.noctalia.dev/umbriel/animation/ and /effects/
 #
 # The bundled presets are installed by the package under /usr/share/umbriel/effects/<kind>/<name>/ (change

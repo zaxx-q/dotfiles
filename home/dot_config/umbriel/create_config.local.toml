@@ -5,8 +5,8 @@
 
 # ---- Monitors ---------------------------------------------------------------------------------------------
 # `umbriel outputs` lists connector names, modes and scales; `wlr-randr` changes them for the running
-# session only. Without a section Umbriel enables every monitor at its preferred mode. The layout your niri
-# stub suggested (external display on the left, laptop panel to its right):
+# session only. Without a section Umbriel enables every monitor at its preferred mode. Example: external monitor
+# on the left, laptop panel on the right.
 #
 # [output.DP-2]
 # position = [0, 0]
@@ -17,9 +17,8 @@
 # scale = 1.0
 
 # ---- TrackPoint -------------------------------------------------------------------------------------------
-# libinput treats a TrackPoint like a mouse, so it follows [input.mouse] in conf.d/20-input.toml. niri gave it
-# its own speed of 0.4. Use the name that `libinput list-devices` prints after "Device:" (the one below is the
-# usual name on ThinkPads and is only a guess for your machine).
+# TrackPoints inherit [input.mouse] from conf.d/20-input.toml. To set a different speed,
+# use the exact name printed after "Device:" by `libinput list-devices`.
 #
 # [[input.device]]
 # name = "TPPS/2 Elan TrackPoint"

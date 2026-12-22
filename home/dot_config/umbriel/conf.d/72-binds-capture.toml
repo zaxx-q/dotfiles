@@ -1,5 +1,5 @@
 # Screenshots, screen casting and capture helpers.
-# Ported from the old niri binds block. The trailing comment on each bind is its hotkey title,
+# The trailing comment on each bind is its hotkey title,
 # which `umbriel-keybinds` (Mod+Slash) lists; the `# Category` comments group the entries there.
 
 [keybinds]

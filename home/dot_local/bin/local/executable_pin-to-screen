@@ -389,7 +389,7 @@ def show_pin(image_path: str, spawn_x: int | None, spawn_y: int | None,
         def _on_drag_update(
             self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float
         ) -> None:
-            # On Wayland compositors (niri, sway, etc.) the compositor does NOT send
+            # On Wayland the compositor does NOT send
             # synthetic pointer-motion when a layer surface repositions.  GestureDrag's
             # offset is therefore the raw screen-space mouse movement — no compensation.
             self.margin_left = max(0, int(self.drag_origin_ml + offset_x))

@@ -1,20 +1,14 @@
 # Appearance: Umbriel's own defaults, on purpose.
 # Reference: https://docs.noctalia.dev/umbriel/appearance/
 #
-# Corner radius, border width, gaps, shadows and colours are deliberately NOT carried over from niri, so
-# you can judge Umbriel's defaults. Noctalia supplies the colours through ~/.config/umbriel/noctalia.toml
-# (an optional include, see config.toml). If you want the niri look back, these were the old values:
-#   corner radius 20     -> [appearance] corner_radius = 20
-#   focus ring 1 px      -> [appearance] border_width = 1
-#   gaps 1, struts       -> see 40-layout.toml
-#   prefer-no-csd        -> already Umbriel's default (appearance.prefer_no_csd = true)
-#   overview workspace shadows off -> no separate switch in Umbriel; the shadows follow [appearance.shadow]
+# Noctalia supplies the colours through ~/.config/umbriel/noctalia.toml.
+# See 40-layout.toml for spacing and config.toml for the shared-window border.
 
 # Packaged setting: blur uses a smaller radius than the built-in default.
 [appearance.blur]
 radius = 3
 
-# Blur behind windows with translucent backgrounds (packaged rule). It samples the cached wallpaper blur,
-# the same idea as niri's xray blur. Add blur_optimized = false to blur overlapping windows too, at a GPU cost.
+# Use cached wallpaper blur behind translucent windows. Set blur_optimized = false
+# to blur overlapping windows too, at a GPU cost.
 [[window_rule]]
 blur = true

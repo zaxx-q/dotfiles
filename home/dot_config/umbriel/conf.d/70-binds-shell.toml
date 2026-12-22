@@ -1,7 +1,5 @@
 # Noctalia shell binds: launcher and panels, bar widgets, media and hardware keys, wallpaper.
-# Ported from the old niri binds block, plus the one-hand media chords and the XF86 play and skip keys, which are
-# new. The trailing comment on each bind is its hotkey title, which `umbriel-keybinds` (Mod+Slash) lists; the
-# `# Category` comments group the entries there.
+# Mod+Slash lists the trailing comment on each bind as its title, grouped by category.
 #
 # One-hand media chords: the Fn keys take two hands (Fn is in the bottom-left corner, the F-row at the top), so
 # these need no Fn. Hold CapsLock (Mod) and Ctrl, then tap a key under your left hand. Plain Mod+letter is full of
