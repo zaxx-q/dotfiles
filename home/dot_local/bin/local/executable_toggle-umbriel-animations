@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Cycle Umbriel animation presets or toggle the selected preset on and off."""
+
+import argparse
+import fcntl
+import os
+import subprocess
+import tomllib
+from pathlib import Path
+
+PRESETS = ("smooth", "snappy", "minimal", "bouncy", "original")
+CONFIG = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "umbriel"
+STATE = CONFIG / "state/animations.toml"
+
+
+def change(action):
+    data = tomllib.loads(STATE.read_text()) if STATE.exists() else {}
+    # Smooth lives in the base config. Other presets are optional overrides.
+    preset = Path(data["include"]["files"][0]).stem if "include" in data else "smooth"
+    enabled = data.get("animation", {}).get("enabled", True)
+    if action == "cycle":
+        preset = PRESETS[(PRESETS.index(preset) + 1) % len(PRESETS)]
+        enabled = True
+    else:
+        enabled = not enabled
+
+    # Keep the preset included when off so the next toggle restores it.
+    settings = ""
+    if preset != "smooth":
+        settings += f'include.files = ["../animations/{preset}.toml"]\n'
+    if not enabled:
+        settings += "animation.enabled = false\nanimation.windows_drag.physics = false\n"
+    if settings:
+        tmp = STATE.with_suffix(".tmp")
+        tmp.write_text(settings)
+        tmp.replace(STATE)
+    else:
+        STATE.unlink(missing_ok=True)
+
+    subprocess.run(["umbriel", "msg", "config-reload"], check=True)
+    return preset.title() if enabled else f"Off ({preset.title()})"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["cycle", "toggle"])
+    args = parser.parse_args()
+    STATE.parent.mkdir(exist_ok=True)
+    with (Path(os.environ["XDG_RUNTIME_DIR"]) / "umbriel-mode.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        status = change(args.action)
+    print(status)
+    subprocess.run(["notify-send", "-e", "-t", "1600", "-a", "Umbriel", f"Animations: {status}"])

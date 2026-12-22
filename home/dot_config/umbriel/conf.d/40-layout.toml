@@ -1,7 +1,7 @@
 # Layout: the scrolling layout stays the default, with Umbriel's recommended starting width.
 # Reference: https://docs.noctalia.dev/umbriel/layout/ and /layout-scrolling/
 #
-# Mod+' then S (scrolling), D (dwindle), M (master), F (stacking) or Space (cycle)
+# Mod+O then S (scrolling), D (dwindle), M (master), F (stacking) or Space (cycle)
 # changes the current workspace. Set mode under [layout] to change the default.
 
 [layout]

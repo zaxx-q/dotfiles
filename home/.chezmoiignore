@@ -50,6 +50,7 @@
 .local/bin/rec-start
 .local/bin/rec-stop
 .local/bin/resolve-convert
+.local/bin/local/toggle-umbriel-animations
 .local/bin/local/umbriel-delete-left
 .local/bin/local/umbriel-reset-height
 .local/bin/virt-manager

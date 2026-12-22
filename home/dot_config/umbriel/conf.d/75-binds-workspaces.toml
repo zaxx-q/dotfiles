@@ -19,8 +19,8 @@
 # "Mod+Alt+Page_Up" = "column-move-to-workspace-previous"  # Move column to previous workspace
 "Mod+Shift+Page_Down" = "workspace-move-down"  # Move workspace down
 "Mod+Shift+Page_Up" = "workspace-move-up"  # Move workspace up
-# "Mod+Ctrl+Page_Down" = "workspace-move-to-output-previous"  # Move workspace to previous monitor
-# "Mod+Ctrl+Page_Up" = "workspace-move-to-output-next"  # Move workspace to next monitor
+"Mod+Ctrl+Comma" = "workspace-move-to-output-previous"  # Move workspace to previous monitor
+"Mod+Ctrl+Period" = "workspace-move-to-output-next"  # Move workspace to next monitor
 
 # Workspace Numbers
 "Mod+1" = "workspace-switch --index 1"  # Focus workspace 1

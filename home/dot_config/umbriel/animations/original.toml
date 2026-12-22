@@ -1,0 +1,25 @@
+# Windows open and close with the bundled `reveal` shader and move with `squash`.
+[animation.windows_in]
+duration_ms = 300
+curve = "easeout"
+effect = "reveal"
+
+[animation.windows_out]
+duration_ms = 250
+curve = "easeout"
+effect = "reveal"
+
+[animation.windows_move]
+effect = "squash"
+
+# Workspace switches (keys and touchpad swipes) wipe from one workspace to the next instead of sliding.
+[animation.workspaces]
+style = "reveal"
+effect = "workspace_wipe"
+enabled = true
+duration_ms = 300
+curve = "easeout"
+
+# Elastic dragging for windows.
+[animation.windows_drag]
+physics = true

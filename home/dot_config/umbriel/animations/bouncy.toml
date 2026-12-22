@@ -1,0 +1,19 @@
+[animation.windows_in]
+scale = 0.80
+curve = "spring:0.65,700"
+
+[animation.windows_out]
+scale = 0.85
+curve = "spring:0.8,1000"
+
+[animation.windows_move]
+curve = "spring:0.68,650"
+
+[animation.windows_resize]
+curve = "spring:0.68,650"
+
+[animation.workspaces]
+curve = "spring:0.75,650"
+
+[animation.windows_drag]
+physics = true

@@ -10,7 +10,7 @@
 "Ctrl+Shift+Print" = "spawn noctalia msg screenshot-fullscreen"  # Screenshot (screen)
 "Shift+Print" = "spawn noctalia msg screenshot-window"  # Screenshot (window)
 "Ctrl+Print" = "spawn tensaku --capture"  # Screenshot and annotate
-"Mod+O" = "spawn wayscriber --active"  # Annotation tool
+"Mod+Shift+U" = "spawn wayscriber --active"  # Annotation tool
 "Mod+Y" = "screencast-set-window"  # Cast focused window
 "Mod+M" = { action = "spawn output-mirror", repeat = false }  # Mirror focused output
 "Mod+U" = "spawn pin-to-screen --noctalia"  # Pin to screen (frozen)

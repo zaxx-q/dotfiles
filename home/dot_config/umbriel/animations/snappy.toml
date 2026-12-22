@@ -1,0 +1,17 @@
+[animation.windows_in]
+scale = 0.97
+curve = "spring:1,2200"
+
+[animation.windows_out]
+style = "fade"
+curve = "easeout"
+duration_ms = 90
+
+[animation.windows_move]
+curve = "spring:1,2000"
+
+[animation.windows_resize]
+curve = "spring:1,2000"
+
+[animation.workspaces]
+curve = "spring:1,2000"

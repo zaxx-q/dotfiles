@@ -24,7 +24,7 @@ seven chezmoi profiles. A live login and screen sharing still need testing.
 | Portals         | GNOME + GTK (`niri-portals.conf`)                       | Umbriel + GTK (`umbriel-portals.conf`)                                                                        |
 | X11 apps        | `xwayland-satellite`                                    | Xwayland, started by Umbriel                                                                                  |
 | Keyboard remap  | kanata                                                  | kanata, plus forward Delete on Muhenkan + Henkan                                                              |
-| Keybinds        | 176                                                     | 287 after migration; 231 active after simplifying the keymap                                                  |
+| Keybinds        | 176                                                     | 287 after migration; 244 active after simplifying the keymap                                                  |
 
 ## Decisions
 
@@ -138,12 +138,12 @@ files below are the complete set.
 | `conf.d/60-window-rules.toml`      | packaged rules, rules carried from niri, examples ready to enable                                     |
 | `conf.d/65-layer-rules.toml`       | Noctalia blur rules with a lower alpha cutoff for the bar and panels                                  |
 | `conf.d/70-binds-shell.toml`       | 41 binds: Noctalia, Bar, Media & Hardware (with the one-hand media chords), Wallpaper                 |
-| `conf.d/71-binds-apps.toml`        | 27 binds: Pointer, Applications, Tools                                                                |
+| `conf.d/71-binds-apps.toml`        | 28 binds: Pointer, Applications, Tools                                                                |
 | `conf.d/72-binds-capture.toml`     | 13 binds: Screenshots & Capture                                                                       |
-| `conf.d/73-binds-system.toml`      | 10 binds: System, Monitors                                                                            |
+| `conf.d/73-binds-system.toml`      | 19 binds: System, Monitors                                                                            |
 | `conf.d/74-binds-windows.toml`     | 46 binds: Windows, Layout, Focus, Move, Scroll Wheel                                                  |
-| `conf.d/75-binds-workspaces.toml`  | 12 binds: Workspaces, Workspace Numbers                                                               |
-| `conf.d/76-binds-umbriel.toml`     | 81 binds including the three shortcut modes                                                           |
+| `conf.d/75-binds-workspaces.toml`  | 14 binds: Workspaces, Workspace Numbers                                                               |
+| `conf.d/76-binds-umbriel.toml`     | 83 binds including the three shortcut modes                                                           |
 | `config.local.toml`                | this machine only, created once by chezmoi, loaded after runtime toggles                              |
 | `noctalia.toml`                    | colours, written by Noctalia (last optional include, not tracked by chezmoi)                          |
 | `state/*.toml`                     | runtime toggles written by `toggle-umbriel-*` and `rec-start` (optional includes, not tracked)        |
@@ -189,11 +189,24 @@ twelve mouse-wheel chords, which Umbriel names `Wheel*` instead of
 | `Mod+Shift+R`                            | `reset-window-height`        | `window-cycle-secondary-extent-back`                    | approximation: steps the height presets backwards (`Mod+Alt+R` steps forwards)                            |
 | `Mod+F12`                                | Performance Plus plugin      | `umbriel-mode performance --toggle`                     | Standalone preset; see Desktop modes below                                                                |
 | `Mod+F1`                                 | Noctalia keybind cheatsheet  | dropped                                                 | Use `Mod+Slash` to search or `Mod+Shift+Slash` for Umbriel’s overlay                                      |
-| `Mod+Alt+O`                              | `toggle-window-rule-opacity` | dropped                                                 | Umbriel has no per-window rule toggle. `Mod+Shift+O` still toggles glass for every window                 |
+| `Mod+Alt+O`                              | `toggle-window-rule-opacity` | dropped                                                 | Umbriel has no per-window rule toggle. Use `Mod+Shift+O` for glass on all windows.                        |
 
 The original 113 extra bindings were in `76-binds-umbriel.toml` (104),
 `70-binds-shell.toml` (8 media chords) and `73-binds-system.toml` (Eye Candy).
 None uses a chord from the old config. The appendix lists all original binds.
+
+### Animation presets
+
+`Mod+Alt+O` then `A` cycles Smooth → Snappy → Minimal → Bouncy → Original.
+Smooth uses a subtle pop-in and native workspace slides. Snappy shortens the
+motion, Minimal fades windows, and Bouncy adds spring overshoot and elastic
+dragging. Original restores the migration's reveal, squash and workspace wipe.
+
+`Shift+A` in the same menu switches Umbriel animations and elastic dragging off
+or back on without changing Noctalia, cursor effects or power settings.
+`toggle-umbriel-animations` saves the selection in `state/animations.toml`.
+Smooth lives in `conf.d/50-animation-effects.toml`; the other presets override it
+from `animations/`. Performance mode keeps animations off until you leave it.
 
 ### Desktop modes
 
@@ -277,7 +290,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | Script                                                              | Change                                                                                                                                                                                                       |
 | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `toggle-niri-gaps`, `-glass`, `-touchpad` -> `toggle-umbriel-*`     | Each writes or removes a file in `~/.config/umbriel/state/` (an optional include) and runs `umbriel msg config-reload`, so the choice survives a restart. Flush mode is `gap = 0` plus `corner_radius = 0`   |
-| `niri-keybinds` -> `umbriel-keybinds`                               | Reads the include tree of `config.toml`, titles come from the trailing comments, the pick goes through Noctalia's dmenu. Menu chords show as `Mod+Apostrophe, S`. `--list` prints the menu                   |
+| `niri-keybinds` -> `umbriel-keybinds`                               | Reads the include tree of `config.toml`, titles come from the trailing comments, the pick goes through Noctalia's dmenu. Menu chords show as `Mod+O, S`. `--list` prints the menu                            |
 | `umbriel-window-info` (new)                                         | `Mod+F4`. Floating terminal with the focused window's fields and a `[[window_rule]]` to paste                                                                                                                |
 | `screen-toolkit`                                                    | Focused output from `umbriel outputs --json`. Window markup uses `noctalia msg screenshot-window` and falls back to a region capture                                                                         |
 | `rec-start`, `rec-stop`                                             | Open-maximized and the region struts go into `state/rec.toml`, which `rec-stop` removes. `REC_REGION_WIDTH` and `REC_REGION_HEIGHT` set the region (1920x1080). The old edits of `config.kdl.local` are gone |
@@ -315,30 +328,37 @@ of every bind, or `Mod+Shift+Slash` for Umbriel's own cheatsheet.
 Release the mode chord to see a temporary Noctalia notification with the next keys.
 `Esc` cancels; `umbriel submap` prints the active mode. Notifications can be hidden by Do Not Disturb.
 
-The lean keymap leaves `Mod+,` and `Mod+.` free; use `Mod+[` and `Mod+]` for
-consume/expel. Number shortcuts stop at 3, not the workspaces themselves.
-Extra movement, monitor and workspace chords are commented out in `conf.d/73-*`,
-`75-*` and `76-*`. The old local-only J/K moves now conflict with tab switching.
+Use `Mod+Shift+U` for Wayscriber annotations and `Mod+Shift+O` to toggle glass.
+Use `Mod+,` and `Mod+.` for previous and next tab, and `Mod+[` and `Mod+]`
+for consume/expel. Number shortcuts stop at 3, not the workspaces themselves.
+Extra movement and workspace chords are commented out in `conf.d/75-*` and
+`76-*`.
 
-| Feature             | Keys                                                                                              | What it does                                                                                                                                                                                                                |
-| :------------------ | :------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scratchpads         | Hold `Mod+Space` and press `A` terminal, `S` cycle, `D` send/restore, `F` show/hide stash         | To unstash, show the stash with `F`, focus the window and use `D` to return it to its saved workspace. Tap `S` repeatedly to cycle. Launches can join a visible pad                                                         |
-| Overview            | `Mod+Tab` (yours), `Mod+Shift+Tab`, top-left hot corner, four-finger swipe up or down             | Window overview, and the spread overview. Three fingers still switch workspaces                                                                                                                                             |
-| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab`                                                                        | Tap to go back to the previous window. Hold Alt and press Tab to cycle in most-recently-used order (`shell.window_switcher.mru`); Shift reverses                                                                            |
-| Cheatsheet          | `Mod+Shift+Slash`                                                                                 | Umbriel's keybind overlay, on demand only                                                                                                                                                                                   |
-| Four layouts        | `Mod+'` (Apostrophe), then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle    | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly                |
-| Reset height        | `Mod+Shift+R`                                                                                     | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                           |
-| Tab groups          | `Mod+Shift+K/J`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                    | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
-| Effects             | `Mod+Alt+'`, then `B` border, `W` window, `S` screen, `C` cursor                                  | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
-| Animations          | always on                                                                                         | Reveal on open and close, squash on move, a wipe between workspaces, elastic window dragging (`Mod` + left drag)                                                                                                            |
-| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Check “Allow changing the source with Umbriel actions” for a single window or monitor. Switching and following then work without another prompt.                                                                            |
-| Window actions      | `Mod+Alt+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                         |
-| Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                       | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                 |
-| Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`        | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
-| Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`          | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                        |
-| Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                 | Annotate a screenshot or the screen                                                                                                                                                                                         |
-| One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`          | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                               |
-| Ready to enable     | edit `60-window-rules.toml`                                                                       | `background_render` for OBS (commented rule)                                                                                                                                                                                |
+Use `Mod+Ctrl+W/A/S/D` to focus the monitor above/left/below/right. Add `Alt`
+to move just the focused window, not its whole column. `Mod+Ctrl+,` moves
+the workspace to the previous monitor and `Mod+Ctrl+.` to the next one.
+`Mod+Ctrl+Tab` swaps the windows on the active workspaces of the current and
+next monitors.
+
+| Feature             | Keys                                                                                              | What it does                                                                                                                                                                                                               |
+| :------------------ | :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scratchpads         | Hold `Mod+Space` and press `A` terminal, `S` cycle, `D` send/restore, `F` show/hide stash         | To unstash, show the stash with `F`, focus the window and use `D` to return it to its saved workspace. Tap `S` repeatedly to cycle. Launches can join a visible pad                                                        |
+| Overview            | `Mod+Tab` (yours), `Mod+Shift+Tab`, top-left hot corner, four-finger swipe up or down             | Window overview, and the spread overview. Three fingers still switch workspaces                                                                                                                                            |
+| Window switcher     | `Alt+Tab`, `Alt+Shift+Tab`                                                                        | Tap to go back to the previous window. Hold Alt and press Tab to cycle in most-recently-used order (`shell.window_switcher.mru`); Shift reverses                                                                           |
+| Cheatsheet          | `Mod+Shift+Slash`                                                                                 | Umbriel's keybind overlay, on demand only                                                                                                                                                                                  |
+| Four layouts        | `Mod+O`, then `S` scrolling, `D` dwindle, `M` master, `F` stacking, `Space` cycle                 | Per workspace. Inside the menu: `X` flips the split, `=` and `-` change the master count, arrows and `1`-`4` snap stacking windows to halves and quarters, `C` clears. `Mod+Ctrl+T` flips the split directly               |
+| Reset height        | `Mod+Shift+R`                                                                                     | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                          |
+| Tab groups          | `Mod+,`, `Mod+.`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                   | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                       |
+| Effects             | `Mod+Alt+O`, then `B` border, `W` window, `S` screen, `C` cursor                                  | The letter cycles that effect, `Shift` toggles, `0` resets these four. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
+| Animations          | `Mod+Alt+O`, then `A` to cycle or `Shift+A` to toggle                                             | Smooth (default), Snappy, Minimal, Bouncy, Original (wipe, squash and elastic drag). Cycling turns animations on. Toggling restores your last preset. `0` resets visual effects only.                                      |
+| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Check “Allow changing the source with Umbriel actions” for a single window or monitor. Switching and following then work without another prompt.                                                                           |
+| Window actions      | `Mod+Alt+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                        |
+| Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                       | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                |
+| Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`        | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                           |
+| Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`          | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                       |
+| Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                 | Annotate a screenshot or the screen                                                                                                                                                                                        |
+| One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`          | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                              |
+| Ready to enable     | edit `60-window-rules.toml`                                                                       | `background_render` for OBS (commented rule)                                                                                                                                                                               |
 
 Defaults left as Umbriel ships them: corner radius, border width, gaps, shadows
 and colours (Noctalia writes the colours), blur behind translucent windows and
@@ -349,7 +369,7 @@ and cursor and screen effects disable direct scanout while they draw.
 
 The local shaders in `~/.config/umbriel/effects/` replace the stock pulse,
 audio and scanline examples. The music border needs Noctalia's audio provider.
-To re-enable suppressed scanlines on a window, focus it and use `Mod+Alt+'`
+To re-enable suppressed scanlines on a window, focus it and use `Mod+Alt+O`
 then `W`; `Shift+W` toggles suppression. Inspect the result with `umbriel effects`.
 
 ### One-hand media keys
@@ -458,7 +478,7 @@ sensitivity = 0.4
 | Item                              | What to expect                                                                                                                       |
 | :-------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
 | `Mod+Shift+C`                     | approximation of a niri action that Umbriel does not have, see the keybind table                                                     |
-| `Mod+Alt+O`                       | dropped                                                                                                                              |
+| `Mod+Alt+O`                       | effects menu now; the old per-window opacity toggle was dropped                                                                      |
 | `Mod+F4`                          | reports the focused window only, there is no click-to-pick                                                                           |
 | Media chords on `Mod+Ctrl`        | picked by reach and by what is free, not tried on your keyboard. If they feel wrong, swap the letters in `70-binds-shell.toml`       |
 | Alt+Tab                           | Noctalia uses MRU order and has no niri-style same-app filter (`Alt+Shift+Grave`)                                                    |

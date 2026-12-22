@@ -40,6 +40,7 @@ files = [
 [include.optional]
 files = [
   # Runtime toggles, written and removed by the toggle-umbriel-* and rec-* scripts (not tracked by chezmoi).
+  "state/animations.toml",
   "state/glass.toml",
   "state/flush.toml",
   "state/touchpad.toml",

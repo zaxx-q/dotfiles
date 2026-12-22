@@ -12,7 +12,6 @@
 "Mod+F" = "window-toggle-maximize"  # Maximize column
 "Mod+Alt+F" = "window-toggle-fullscreen"  # Full screen window
 "Mod+Shift+F" = "window-toggle-windowed-fullscreen"  # Windowed (fake/detached) fullscreen
-# (dropped) Mod+Alt+O - Toggle focused window glass/readability: no per-window rule toggle in Umbriel
 "Mod+Shift+O" = { action = "spawn toggle-umbriel-glass", repeat = false }  # Toggle all window glass styling
 "Mod+Alt+Z" = { action = "spawn toggle-umbriel-gaps", repeat = false }  # Toggle flush layout (hide side previews, remove gaps and square corners)
 

@@ -7,10 +7,10 @@
 # still opens it.
 #
 # Release the entry chord for a transient Noctalia hint, then press one key (Esc leaves).
-#   Mod+'       layout mode   S scrolling, D dwindle, M master, F stacking, Space cycle, X split direction,
+#   Mod+O       layout mode   S scrolling, D dwindle, M master, F stacking, Space cycle, X split direction,
 #               = / - master count, arrows halves, 1-4 quarters, C clear (the last two are stacking only)
-#   Mod+Alt+'   effects mode  B border, W window, S screen, C cursor (add Shift to toggle instead of cycle),
-#               0 reset all
+#   Mod+Alt+O   effects mode  B border, W window, S screen, C cursor (add Shift to toggle instead of cycle),
+#               A animations (Shift+A toggles), 0 reset visual effects only
 #   Mod+Ctrl+Y  screencast    W / O share the focused window / output, Shift+W / Shift+O follow it,
 #               S stop following, C clear
 # `umbriel submap` prints the active menu. The play, skip and seek chords (Mod+Ctrl+X Z C Q E) are in
@@ -51,14 +51,14 @@
 # "Mod+Shift+K" = "window-move-up"  # Move window up (into or out of a tab group)
 
 # Tab groups
-"Mod+Shift+K" = "column-focus-tab-previous"  # Previous tab
-"Mod+Shift+J" = "column-focus-tab-next"  # Next tab
+"Mod+Comma" = "column-focus-tab-previous"  # Previous tab
+"Mod+Period" = "column-focus-tab-next"  # Next tab
 "Mod+Alt+Shift+Right" = "column-move-tab-next"  # Move tab right
 "Mod+Alt+Shift+Left" = "column-move-tab-previous"  # Move tab left
 "Mod+Alt+Shift+T" = { action = "column-toggle-tab-bar", repeat = false }  # Show or hide the tab bar
 
 # Layouts
-"Mod+Apostrophe" = { action = "submap layout", release = "spawn notify-send -e -t 3500 -a Umbriel 'Layouts · Esc exits' 'S scrolling · D dwindle · M master · F stacking\nSpace cycle · X split · =/- masters\nArrows halves · 1–4 quarters · C clear'", repeat = false }  # Layout mode (S D M F, Space, X)
+"Mod+O" = { action = "submap layout", release = "spawn notify-send -e -t 3500 -a Umbriel 'Layouts · Esc exits' 'S scrolling · D dwindle · M master · F stacking\nSpace cycle · X split · =/- masters\nArrows halves · 1–4 quarters · C clear'", repeat = false }  # Layout mode (S D M F, Space, X)
 "submap[layout],S" = { action = "workspace-set-layout scrolling", submap = "reset" }  # Layout mode: scrolling
 "submap[layout],D" = { action = "workspace-set-layout dwindle", submap = "reset" }  # Layout mode: dwindle
 "submap[layout],M" = { action = "workspace-set-layout master", submap = "reset" }  # Layout mode: master
@@ -81,7 +81,9 @@
 "Mod+Ctrl+T" = "layout-toggle-split"  # Toggle split direction (dwindle layout)
 
 # Effects
-"Mod+Alt+Apostrophe" = { action = "submap effects", release = "spawn notify-send -e -t 3500 -a Umbriel 'Effects · Esc exits' 'B border · W window · S screen · C cursor\nShift + letter toggles · 0 resets'", repeat = false }  # Effects mode (B W S C, 0 resets)
+"Mod+Alt+O" = { action = "submap effects", release = "spawn notify-send -e -t 3500 -a Umbriel 'Effects · Esc exits' 'B border · W window · S screen · C cursor\nA animations · Shift + letter toggles\n0 resets visual effects only'", repeat = false }  # Effects mode (B W S C, A animations, 0 resets effects)
+"submap[effects],A" = { action = "spawn toggle-umbriel-animations cycle", repeat = false, submap = "reset" }  # Effects mode: cycle animation preset
+"submap[effects],Shift+A" = { action = "spawn toggle-umbriel-animations toggle", repeat = false, submap = "reset" }  # Effects mode: toggle animations
 "submap[effects],B" = { action = "effect-border-cycle borders", submap = "reset" }  # Effects mode: cycle border effect of the focused window
 "submap[effects],Shift+B" = { action = "effect-border-toggle", submap = "reset" }  # Effects mode: toggle border effect
 "submap[effects],W" = { action = "effect-window-cycle windows", submap = "reset" }  # Effects mode: cycle window effect of the focused window

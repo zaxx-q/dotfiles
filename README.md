@@ -618,7 +618,7 @@ The desktop config assumes Noctalia is installed and running. Umbriel's
 under `[include.optional]`. Umbriel skips an optional include while the file is
 missing and loads it as soon as it appears, so a fresh machine needs no extra
 step before the first login. The session also keeps a few switch files in
-`~/.config/umbriel/state/` (glass, flush layout, touchpad, screen recording);
+`~/.config/umbriel/state/` (animations, glass, flush layout, touchpad, screen recording);
 they are created and removed by the `toggle-umbriel-*` and `rec-*` scripts and
 are not tracked either.
 
