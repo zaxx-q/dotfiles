@@ -6,7 +6,7 @@
 # below turn it on. A preset file may be included only once in the whole configuration, which is why
 # every bundled preset is listed here and nowhere else.
 #
-# Smooth is the default. Mod+Alt+O then A cycles the overrides in animations/; Shift+A toggles motion.
+# Mod+Alt+O then A cycles animations/; Shift+A toggles motion. Stock leaves [animation] unset.
 # The cursor trail, the vignette while sharing a screen and the amber glow on shared windows are
 # independent of animations. The same menu controls border, window, screen and cursor effects.
 #
@@ -27,19 +27,7 @@ files = [
   "/usr/share/umbriel/effects/cursor/glow/effect.toml",
 ]
 
-# ---- Animations -------------------------------------------------------------------------------------------
-
-# Smooth: small scale changes, no overshoot. Keep native slide, move and resize springs.
-[animation.windows_in]
-style = "popin"
-scale = 0.94
-curve = "spring:1,1000"
-
-[animation.windows_out]
-style = "popin"
-scale = 0.96
-curve = "spring:1,1400"
-
+# Keep animation overrides in the presets so Stock follows Umbriel defaults.
 # Darken unfocused windows without making them transparent (0.0 = off). Uncomment to try it:
 # [animation.dim_unfocused]
 # dim = 0.2

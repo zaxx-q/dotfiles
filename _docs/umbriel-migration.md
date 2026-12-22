@@ -134,7 +134,7 @@ files below are the complete set.
 | `conf.d/30-appearance.toml`        | Umbriel defaults, blur behind translucent windows, your old look as comments                          |
 | `conf.d/40-layout.toml`            | scrolling layout, width presets, stacking title bars, notes on the other layouts                      |
 | `conf.d/45-scratchpads.toml`       | drop-down terminal and the stash                                                                      |
-| `conf.d/50-animation-effects.toml` | animation presets, effect pools, active effects                                                       |
+| `conf.d/50-animation-effects.toml` | shader presets, effect pools, active effects                                                          |
 | `conf.d/60-window-rules.toml`      | packaged rules, rules carried from niri, examples ready to enable                                     |
 | `conf.d/65-layer-rules.toml`       | Noctalia blur rules with a lower alpha cutoff for the bar and panels                                  |
 | `conf.d/70-binds-shell.toml`       | 41 binds: Noctalia, Bar, Media & Hardware (with the one-hand media chords), Wallpaper                 |
@@ -197,16 +197,20 @@ None uses a chord from the old config. The appendix lists all original binds.
 
 ### Animation presets
 
-`Mod+Alt+O` then `A` cycles Smooth → Snappy → Minimal → Bouncy → Original.
-Smooth uses a subtle pop-in and native workspace slides. Snappy shortens the
-motion, Minimal fades windows, and Bouncy adds spring overshoot and elastic
-dragging. Original restores the migration's reveal, squash and workspace wipe.
+`Mod+Alt+O` then `A` cycles Smooth → Snappy → Minimal → Bouncy → Cinematic → Stock.
+Smooth uses a subtle pop-in and native workspace slides. It shares a short,
+damped drag (Silky) with Minimal, which fades windows. Snappy shortens the
+transitions and snaps back quickly (Rubber). Bouncy adds spring overshoot and
+a longer wobble (Jelly). Cinematic (formerly Original) uses reveal, squash,
+a workspace wipe and elastic dragging. Stock leaves all animation settings
+to Umbriel: native pop-ins, workspace slides and rigid dragging in 1.1.0.
+See the [drag measurements](umbriel-animation-results.md).
 
 `Shift+A` in the same menu switches Umbriel animations and elastic dragging off
 or back on without changing Noctalia, cursor effects or power settings.
 `toggle-umbriel-animations` saves the selection in `state/animations.toml`.
-Smooth lives in `conf.d/50-animation-effects.toml`; the other presets override it
-from `animations/`. Performance mode keeps animations off until you leave it.
+Chezmoi seeds Smooth once. Each preset lives in `animations/`. Performance
+mode keeps animations off until you leave it.
 
 ### Desktop modes
 
@@ -350,7 +354,7 @@ next monitors.
 | Reset height        | `Mod+Shift+R`                                                                                     | `umbriel-reset-height` gives the focused scrolling tile 1/N of the column (one row per tab group). Other layouts request 50% height. In Dwindle, use `Mod+Ctrl+T` if there is no top/bottom split                          |
 | Tab groups          | `Mod+,`, `Mod+.`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                   | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                       |
 | Effects             | `Mod+Alt+O`, then `B` border, `W` window, `S` screen, `C` cursor                                  | The letter cycles that effect, `Shift` toggles, `0` resets these four. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
-| Animations          | `Mod+Alt+O`, then `A` to cycle or `Shift+A` to toggle                                             | Smooth (default), Snappy, Minimal, Bouncy, Original (wipe, squash and elastic drag). Cycling turns animations on. Toggling restores your last preset. `0` resets visual effects only.                                      |
+| Animations          | `Mod+Alt+O`, then `A` to cycle or `Shift+A` to toggle                                             | Smooth (default), Snappy, Minimal, Bouncy, Cinematic (wipe and elastic drag), Stock (Umbriel defaults). Cycling turns animations on. Toggling restores your last preset. `0` resets visual effects only.                   |
 | Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Check “Allow changing the source with Umbriel actions” for a single window or monitor. Switching and following then work without another prompt.                                                                           |
 | Window actions      | `Mod+Alt+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                        |
 | Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                       | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                |

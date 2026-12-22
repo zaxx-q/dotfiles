@@ -39,7 +39,7 @@ files = [
 # Noctalia's theme script keeps noctalia.toml last and only recognizes the relative filename.
 [include.optional]
 files = [
-  # Runtime toggles, written and removed by the toggle-umbriel-* and rec-* scripts (not tracked by chezmoi).
+  # Chezmoi seeds Smooth once. The toggle and recording scripts own runtime changes.
   "state/animations.toml",
   "state/glass.toml",
   "state/flush.toml",

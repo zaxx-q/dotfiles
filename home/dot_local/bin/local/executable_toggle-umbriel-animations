@@ -8,15 +8,16 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-PRESETS = ("smooth", "snappy", "minimal", "bouncy", "original")
+PRESETS = ("smooth", "snappy", "minimal", "bouncy", "cinematic", "stock")
 CONFIG = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "umbriel"
 STATE = CONFIG / "state/animations.toml"
 
 
 def change(action):
     data = tomllib.loads(STATE.read_text()) if STATE.exists() else {}
-    # Smooth lives in the base config. Other presets are optional overrides.
     preset = Path(data["include"]["files"][0]).stem if "include" in data else "smooth"
+    if preset == "original":
+        preset = "cinematic"
     enabled = data.get("animation", {}).get("enabled", True)
     if action == "cycle":
         preset = PRESETS[(PRESETS.index(preset) + 1) % len(PRESETS)]
@@ -25,17 +26,12 @@ def change(action):
         enabled = not enabled
 
     # Keep the preset included when off so the next toggle restores it.
-    settings = ""
-    if preset != "smooth":
-        settings += f'include.files = ["../animations/{preset}.toml"]\n'
+    settings = f'include.files = ["../animations/{preset}.toml"]\n'
     if not enabled:
         settings += "animation.enabled = false\nanimation.windows_drag.physics = false\n"
-    if settings:
-        tmp = STATE.with_suffix(".tmp")
-        tmp.write_text(settings)
-        tmp.replace(STATE)
-    else:
-        STATE.unlink(missing_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(settings)
+    tmp.replace(STATE)
 
     subprocess.run(["umbriel", "msg", "config-reload"], check=True)
     return preset.title() if enabled else f"Off ({preset.title()})"

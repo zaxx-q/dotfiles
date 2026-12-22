@@ -1,3 +1,5 @@
+include.files = ["smooth.toml"]
+
 # Windows open and close with the bundled `reveal` shader and move with `squash`.
 [animation.windows_in]
 duration_ms = 300
@@ -20,6 +22,9 @@ enabled = true
 duration_ms = 300
 curve = "easeout"
 
-# Elastic dragging for windows.
+# Restore Umbriel's stock elasticity instead of Smooth's Silky tuning.
 [animation.windows_drag]
-physics = true
+stiffness = 36.0
+damping = 6.5
+coupling = 100.0
+pointer_response = 2.0

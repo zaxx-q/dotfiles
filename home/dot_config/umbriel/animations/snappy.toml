@@ -1,3 +1,5 @@
+include.files = ["smooth.toml"]
+
 [animation.windows_in]
 scale = 0.97
 curve = "spring:1,2200"
@@ -15,3 +17,10 @@ curve = "spring:1,2000"
 
 [animation.workspaces]
 curve = "spring:1,2000"
+
+# Rubber: a quick snap back.
+[animation.windows_drag]
+stiffness = 170.0
+damping = 15.0
+coupling = 220.0
+pointer_response = 2.0

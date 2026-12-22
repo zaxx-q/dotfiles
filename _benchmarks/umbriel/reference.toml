@@ -1,0 +1,106 @@
+# Performance-relevant settings from the December 21 Umbriel 1.1.0 run.
+# Intentionally no personal bindings, autostart commands or theme.
+[general]
+focus_on_activate = true
+show_cheatsheet = false
+
+[input.cursor]
+hide_when_typing = true
+hide_timeout_ms = 5000
+
+[hot_corners.top_left]
+enabled = true
+delay_ms = 500
+action = "overview-open"
+
+[appearance.blur]
+radius = 3
+
+[[window_rule]]
+blur = true
+
+[[window_rule]]
+match.is_cast_target = true
+border_color_focused = "#40C057FF"
+border_color_unfocused = "#40C057FF"
+
+[layout]
+extent_presets = [0.333, 0.5, 0.667]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+
+[[window_rule]]
+match.layout = "stacking"
+title_bar = "on"
+
+[include]
+files = [
+  "/usr/share/umbriel/effects/animation/reveal/effect.toml",
+  "/usr/share/umbriel/effects/animation/squash/effect.toml",
+  "/usr/share/umbriel/effects/animation/workspace_wipe/effect.toml",
+  "/usr/share/umbriel/effects/border/pulse/effect.toml",
+  "/usr/share/umbriel/effects/border/audio/effect.toml",
+  "/usr/share/umbriel/effects/window/scanlines/effect.toml",
+  "/usr/share/umbriel/effects/screen/vignette/effect.toml",
+  "/usr/share/umbriel/effects/cursor/trail/effect.toml",
+  "/usr/share/umbriel/effects/cursor/trail-path/effect.toml",
+  "/usr/share/umbriel/effects/cursor/glow/effect.toml",
+]
+
+[animation.windows_in]
+duration_ms = 300
+curve = "easeout"
+effect = "reveal"
+
+[animation.windows_out]
+duration_ms = 250
+curve = "easeout"
+effect = "reveal"
+
+[animation.windows_move]
+effect = "squash"
+
+[animation.workspaces]
+style = "reveal"
+effect = "workspace_wipe"
+enabled = true
+duration_ms = 300
+curve = "easeout"
+
+[animation.windows_drag]
+physics = true
+
+[effects.pool.borders]
+kind = "border"
+choose = ["pulse", "audio"]
+
+[effects.pool.windows]
+kind = "window"
+choose = ["scanlines"]
+
+[effects.pool.screens]
+kind = "screen"
+choose = ["vignette"]
+
+[effects.pool.cursors]
+kind = "cursor"
+choose = ["trail", "trail-path", "glow"]
+
+[effects]
+cursor = "trail"
+screen_cast = "vignette"
+
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd|desktop-widget-[^\"]*)$"
+blur = true
+blur_ignore_alpha = 0.4
+blur_popups = true
+
+[[layer_rule]]
+match.namespace = "^noctalia-bar-"
+blur_ignore_alpha = 0.1
+
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd)$"
+blur_optimized = false

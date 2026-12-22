@@ -1,0 +1,18 @@
+# Smooth: small scale changes, no overshoot. Keep native slide, move and resize springs.
+[animation.windows_in]
+style = "popin"
+scale = 0.94
+curve = "spring:1,1000"
+
+[animation.windows_out]
+style = "popin"
+scale = 0.96
+curve = "spring:1,1400"
+
+# Silky: a short, damped flex. Minimal inherits this from Smooth.
+[animation.windows_drag]
+physics = true
+stiffness = 100.0
+damping = 18.0
+coupling = 180.0
+pointer_response = 1.2

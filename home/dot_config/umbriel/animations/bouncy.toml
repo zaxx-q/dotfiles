@@ -1,3 +1,5 @@
+include.files = ["smooth.toml"]
+
 [animation.windows_in]
 scale = 0.80
 curve = "spring:0.65,700"
@@ -15,5 +17,9 @@ curve = "spring:0.68,650"
 [animation.workspaces]
 curve = "spring:0.75,650"
 
+# Jelly: softer, with a longer wobble.
 [animation.windows_drag]
-physics = true
+stiffness = 28.0
+damping = 5.0
+coupling = 60.0
+pointer_response = 2.5

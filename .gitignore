@@ -31,13 +31,18 @@ tags
 **/*_history*
 **/*zsh_history*
 **/dot_zsh_plugins.zsh
-/home/dot_config/umbriel/*state/
+/home/dot_config/umbriel/*state/*
+!/home/dot_config/umbriel/state/create_animations.toml
 **/dot_pi/agent/**/sessions/
 **/dot_pi/agent/**/npm/
 **/dot_pi/agent/fff/
 **/dot_pi/agent/**/models*.json
 **/dot_pi/agent/**/pim-models.json
 **/dot_pi/agent/crashes.json
+
+# Benchmark runs include local paths, logs and machine details.
+/_benchmarks/umbriel/results-*/
+/_benchmarks/umbriel/__pycache__/
 
 # Noctalia: GUI state, exports (even "credentials omit"), backups and caches
 # can contain secrets. Only reviewed defaults and two age payloads belong here.

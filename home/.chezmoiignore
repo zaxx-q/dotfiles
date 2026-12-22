@@ -79,7 +79,12 @@
 .pi/agent/tmp
 .pi/agent/pi-web-access
 .config/umbriel/noctalia.toml
+{{ if eq .chezmoi.command "add" }}
 .config/umbriel/state
+{{ else }}
+.config/umbriel/state/*
+!.config/umbriel/state/animations.toml
+{{ end }}
 .config/zed/themes/noctalia.json
 .config/zed/themes/dank-zed-theme.json
 .config/nvim/lua/plugins/theme.lua
