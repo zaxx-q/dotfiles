@@ -10,10 +10,10 @@ blur = true
 blur_ignore_alpha = 0.4
 blur_popups = true
 
-# The bar is 40% opaque, right at the packaged cutoff. Keep its background blurred
-# without lowering the threshold for the other shell surfaces.
+# The translucent bar and panel backgrounds can fall below the packaged 40% cutoff.
+# Match panel surfaces exactly so the full-screen click shield stays clear.
 [[layer_rule]]
-match.namespace = "^noctalia-bar-"
+match.namespace = "^noctalia-(bar-.+|(attached-)?panel)$"
 blur_ignore_alpha = 0.1
 
 # Panels, the dock, notifications and OSDs open over windows, so they blur the live content behind them.

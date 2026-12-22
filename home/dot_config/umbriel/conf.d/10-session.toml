@@ -30,10 +30,9 @@ XDG_MENU_PREFIX = "plasma-"
 #   lid_close = "umbriel msg output-disable eDP-1"
 #   lid_open = "umbriel msg output-enable eDP-1"
 
-# Screen sharing asks for confirmation the first time a keybind changes the cast target during a share
-# (Mod+Y and the screencast binds in 76-binds-umbriel.toml). To switch targets without the prompt:
-#   [screencast]
-#   disable_dynamic_confirmation = true
+# The picker still requires opting in. Mod+Y and follow actions then switch targets immediately.
+[screencast]
+disable_dynamic_confirmation = true
 
 # Hold the pointer in the top-left corner for half a second to open the overview.
 [hot_corners.top_left]

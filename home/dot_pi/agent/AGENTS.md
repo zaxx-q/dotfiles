@@ -15,6 +15,11 @@
 - Use `bash` with `rg` (never `grep`) for text/code searches, `fd` (never `find`) for locating files, and `edit` for file modifications.
 - Mind the ACP `bash` timeout guardrail: set an explicit, generous `timeout` on long-running commands (e.g., `600`+ seconds for Gradle release/R8 builds) so they aren't killed mid-run.
 
+# Context continuity (ACP)
+- End each compression range at a completed step. Summarize only what was known by that boundary. Distinguish user approvals from proposals, and changes made from checks passed.
+- For unfinished work, keep each `Open objectives:` item tied to its user message. Include remaining steps, constraints, blockers and the next unchecked result. Mark later completions or changes of scope explicitly.
+- When resuming, reconcile open items with newer messages and results before acting. If scope, permission or completion is unclear, use `acp_context` to search and restore the specific original message. Ask only if the gap remains.
+
 # Subagents Delegation
 - `Explore`: fast, read-only search of the codebase or external sources to locate files, symbols, definitions, and docs; not for code review or open-ended analysis.
 - `Plan`: architecture design, approach research, and task planning; no file writes or destructive commands.

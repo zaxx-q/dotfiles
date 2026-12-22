@@ -129,14 +129,14 @@ files below are the complete set.
 | File                               | Contents                                                                                              |
 | :--------------------------------- | :---------------------------------------------------------------------------------------------------- |
 | `config.toml`                      | the two include lists and the final cast-target rule                                                  |
-| `conf.d/10-session.toml`           | `focus_on_activate`, `[environment]`, hot corner, notes on Noctalia start, lid and screencast prompts |
+| `conf.d/10-session.toml`           | `focus_on_activate`, `[environment]`, `[screencast]`, hot corner, Noctalia startup and lid management |
 | `conf.d/20-input.toml`             | keyboard (compose key, repeat), touchpad, mouse, cursor, primary paste off                            |
 | `conf.d/30-appearance.toml`        | Umbriel defaults, blur behind translucent windows, your old look as comments                          |
 | `conf.d/40-layout.toml`            | scrolling layout, width presets, stacking title bars, notes on the other layouts                      |
 | `conf.d/45-scratchpads.toml`       | drop-down terminal and the stash                                                                      |
 | `conf.d/50-animation-effects.toml` | animation presets, effect pools, active effects                                                       |
 | `conf.d/60-window-rules.toml`      | packaged rules, rules carried from niri, examples ready to enable                                     |
-| `conf.d/65-layer-rules.toml`       | Noctalia blur rules with a lower alpha cutoff for the bar                                             |
+| `conf.d/65-layer-rules.toml`       | Noctalia blur rules with a lower alpha cutoff for the bar and panels                                  |
 | `conf.d/70-binds-shell.toml`       | 41 binds: Noctalia, Bar, Media & Hardware (with the one-hand media chords), Wallpaper                 |
 | `conf.d/71-binds-apps.toml`        | 27 binds: Pointer, Applications, Tools                                                                |
 | `conf.d/72-binds-capture.toml`     | 13 binds: Screenshots & Capture                                                                       |
@@ -254,7 +254,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 
 | Old rule                                                                       | Now                                                                                                                                                                                                          | Status                     |
 | :----------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------- |
-| Cast target: ring #ffcc00 / #ff9500, orange glow, tab colours                  | `config.toml`: yellow/orange cast border and animated amber glow, no separate tab colours                                                                                                                    | carried, look changed      |
+| Cast target: ring #ffcc00 / #ff9500, orange glow, tab colours                  | `config.toml`: yellow/orange cast border and steady amber glow, no separate tab colours                                                                                                                      | carried, look changed      |
 | Corner radius 20, clip to geometry                                             | Umbriel's defaults (radius 10)                                                                                                                                                                               | left behind on purpose     |
 | Float list, 19 matches (plus 2 commented out)                                  | `60-window-rules.toml`: one list rule (15 app ids with `resolve`), four app-plus-title rules (gimp, soffice, thunar, virt-manager), one for zen. Picture-in-Picture comes from Umbriel's packaged title rule | carried                    |
 | `dfr.floating.kitty` / `dfr.floating.thunar`: floating, 33% x 50%              | same rule with `default_floating_size`                                                                                                                                                                       | carried                    |
@@ -265,12 +265,12 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | Noctalia window: floating 1080x920                                             | Umbriel's packaged rule (1020x900)                                                                                                                                                                           | carried, size is Umbriel's |
 | `resolve`: floating                                                            | in the float list                                                                                                                                                                                            | carried                    |
 | Disabled: `scratchpad` app id on workspace "scratch"                           | real scratchpads, `45-scratchpads.toml`                                                                                                                                                                      | replaced                   |
-| Disabled: KeePassXC hidden from screencasts                                    | commented `block_capture` example in `60-window-rules.toml`                                                                                                                                                  | kept as example            |
+| Disabled: KeePassXC hidden from screencasts                                    | `block_capture = true` in `60-window-rules.toml` for screenshots and sharing                                                                                                                                 | enabled                    |
 | Disabled: Steam notification toasts                                            | enabled, as Umbriel's packaged rule                                                                                                                                                                          | enabled                    |
 | Disabled: zen and kitty `draw-border-with-background`, `org.gnome.*` radius 12 | nothing, they were off                                                                                                                                                                                       | dropped                    |
 | Disabled: glass (75% opacity, blur, shadow)                                    | `toggle-umbriel-glass` on `Mod+Shift+O` (75% opacity and blur, no shadow)                                                                                                                                    | kept as a toggle           |
 | Layer rule: wallpaper `place-within-backdrop`                                  | nothing                                                                                                                                                                                                      | dropped                    |
-| (new) blur for Noctalia's bar, panels, dock, notifications, OSD, widgets       | `65-layer-rules.toml`, packaged rules with `blur_ignore_alpha = 0.1` for the bar only (the stock 0.4 cutoff interferes with 40% opacity)                                                                     | added                      |
+| (new) blur for Noctalia's bar, panels, dock, notifications, OSD, widgets       | `65-layer-rules.toml`, packaged rules with `blur_ignore_alpha = 0.1` for the bar and panels (their backgrounds can fall below the stock 0.4 cutoff)                                                          | added                      |
 
 ### Scripts
 
@@ -331,14 +331,14 @@ Extra movement, monitor and workspace chords are commented out in `conf.d/73-*`,
 | Tab groups          | `Mod+Shift+K/J`, `Mod+Alt+Shift+Left/Right`, `Mod+Alt+Shift+T`                                    | Previous and next tab, move a tab, show or hide the tab bar. `Mod+Alt+T` (yours) still tabs a column                                                                                                                        |
 | Effects             | `Mod+Alt+'`, then `B` border, `W` window, `S` screen, `C` cursor                                  | The letter cycles that effect, with `Shift` it toggles, `0` resets all. On: cursor trail, vignette on your own screen while a whole output is being shared. Ready: border pulse and audio, scanlines, glow and path cursors |
 | Animations          | always on                                                                                         | Reveal on open and close, squash on move, a wipe between workspaces, elastic window dragging (`Mod` + left drag)                                                                                                            |
-| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Share a window or a monitor, or make the share follow the focused one. The first switch asks for confirmation                                                                                                               |
+| Screencast target   | `Mod+Y` (yours), `Mod+Ctrl+Y`, then `W` or `O`, `Shift` to follow, `S` stop, `C` clear            | Check “Allow changing the source with Umbriel actions” for a single window or monitor. Switching and following then work without another prompt.                                                                            |
 | Window actions      | `Mod+Alt+X`, `Mod+Ctrl+F`, `Mod+Ctrl+Shift+P`, `Mod+Alt+M`, `Mod+Alt+Shift+M`, `Mod+Ctrl+Shift+D` | Kill, maximize to the edges, pin across workspaces on this monitor, minimize a floating window, restore the latest on this workspace, hide/restore floating windows                                                         |
 | Move                | `Mod+Alt+A/D`, `Mod+Alt+Q/E`, `Mod+Alt+W/S`                                                       | Move a column left/right or to the first/last position. W/S moves a window vertically, including into or out of tabs, then to another workspace at the edge                                                                 |
 | Workspaces          | `Mod+Alt+Tab`, `Mod+Shift+1` to `3`, `Mod+Ctrl+1` to `3`, `Mod+Ctrl+H`, `Mod+Ctrl+Shift+H`        | Previous workspace, move a window and follow it, send it and stay, return moved workspaces to their home monitor                                                                                                            |
 | Zoom and panning    | `Mod+Ctrl+=`, `-`, `0` (or wheel and middle click), `Mod+MouseMiddle`, `Mod+Ctrl+arrows`          | Zoom the monitor under the pointer, drag the strip, scroll the strip                                                                                                                                                        |
 | Noctalia extras     | `Mod+Alt+Print`, `Ctrl+Alt+Print`                                                                 | Annotate a screenshot or the screen                                                                                                                                                                                         |
 | One-hand media keys | `Mod+Ctrl+X`, `Z`, `C`, `Q`, `E`, plus `XF86AudioPlay`, `XF86AudioNext`, `XF86AudioPrev`          | Play or pause, previous and next track, seek back and forward for the left hand, no Fn needed (next section). The three XF86 keys of a media row also work on the lock screen                                               |
-| Ready to enable     | edit `60-window-rules.toml`                                                                       | `block_capture` for KeePassXC, `background_render` for OBS, both as commented rules                                                                                                                                         |
+| Ready to enable     | edit `60-window-rules.toml`                                                                       | `background_render` for OBS (commented rule)                                                                                                                                                                                |
 
 Defaults left as Umbriel ships them: corner radius, border width, gaps, shadows
 and colours (Noctalia writes the colours), blur behind translucent windows and
@@ -381,17 +381,17 @@ To restore other niri values, copy the relevant settings below into
 `~/.config/umbriel/config.local.toml`. It loads after the flush toggle, so avoid
 overriding side margins there if you want the toggle to control them.
 
-| Setting                   | In niri                                         | Umbriel default                            |
-| :------------------------ | :---------------------------------------------- | :----------------------------------------- |
-| Corner radius             | 20                                              | 10                                         |
-| Border (focus ring) width | 1 px                                            | 2 px                                       |
-| Gap between windows       | 1                                               | 8                                          |
-| Screen margins (struts)   | left 64, right 64, top 10, bottom 10            | none                                       |
-| Hot corner                | off                                             | top-left opens the overview                |
-| Laptop panel              | eDP-1 pinned to 1920x1080@60.056 at 0,0         | preferred mode, automatic position         |
-| TrackPoint speed          | 0.4, flat                                       | follows the mouse (0.2, flat)              |
-| Cast-target frame         | #ffcc00 focused, #ff9500 unfocused, orange glow | same colours, pulsing glow (`config.toml`) |
-| Noctalia window size      | 1080x920                                        | 1020x900 (`60-window-rules.toml`)          |
+| Setting                   | In niri                                         | Umbriel default                           |
+| :------------------------ | :---------------------------------------------- | :---------------------------------------- |
+| Corner radius             | 20                                              | 10                                        |
+| Border (focus ring) width | 1 px                                            | 2 px                                      |
+| Gap between windows       | 1                                               | 8                                         |
+| Screen margins (struts)   | left 64, right 64, top 10, bottom 10            | none                                      |
+| Hot corner                | off                                             | top-left opens the overview               |
+| Laptop panel              | eDP-1 pinned to 1920x1080@60.056 at 0,0         | preferred mode, automatic position        |
+| TrackPoint speed          | 0.4, flat                                       | follows the mouse (0.2, flat)             |
+| Cast-target frame         | #ffcc00 focused, #ff9500 unfocused, orange glow | same colours, steady glow (`config.toml`) |
+| Noctalia window size      | 1080x920                                        | 1020x900 (`60-window-rules.toml`)         |
 
 ```toml
 # ~/.config/umbriel/config.local.toml (overrides conf.d/; theme colours load last)

@@ -68,6 +68,7 @@ physics = true
 kind = "border"
 shader = "../effects/cast.glsl"
 padding = 16
+animated = false  # Hold the glow at its midpoint without requesting extra frames.
 
 # Local replacements keep the stock names for manual selections and Eye Candy mode.
 [effects.preset.pulse]

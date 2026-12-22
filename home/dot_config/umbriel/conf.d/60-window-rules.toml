@@ -128,12 +128,12 @@ match.app_id = "Waydroid"
 default_scrolling_extent = 0.33333
 default_maximize_to_edges = false
 
-# ---- Ready to enable --------------------------------------------------------------------------------------
+# Hide KeePassXC from screenshots and screen shares on Wayland and XWayland.
+[[window_rule]]
+match.app_id = ["^org[.]keepassxc[.]KeePassXC$", "^KeePassXC$", "^keepassxc$"]
+block_capture = true
 
-# Hide KeePassXC from screenshots and screen shares.
-# [[window_rule]]
-# match.app_id = "^KeePassXC$"
-# block_capture = true
+# ---- Ready to enable --------------------------------------------------------------------------------------
 
 # Keep OBS drawing while it sits on another workspace, if its preview or recording stalls there.
 # [[window_rule]]

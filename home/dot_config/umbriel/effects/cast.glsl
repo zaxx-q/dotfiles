@@ -1,4 +1,4 @@
-// Keep the native yellow/orange ring solid while the amber halo breathes.
+// With animated = false, Umbriel holds time at zero for a steady amber halo.
 vec4 border(vec2 uv) {
   vec4 ring = umbriel_sample(uv);
   float d = max(umbriel_border_distance(uv), 0.0);

@@ -94,7 +94,7 @@
 "submap[effects],Escape" = "submap reset"  # Effects mode: leave
 
 # Screencast
-"Mod+Ctrl+Y" = { action = "submap cast", release = "spawn notify-send -e -t 3500 -a Umbriel 'Screencast · Esc exits' 'W window · O output · Shift to follow\nS stop following · C clear'", repeat = false }  # Screencast target (W O, Shift to follow, S C)
+"Mod+Alt+Y" = { action = "submap cast", release = "spawn notify-send -e -t 3500 -a Umbriel 'Screencast · Esc exits' 'W window · O output · Shift to follow\nS stop following · C clear'", repeat = false }  # Screencast target (W O, Shift to follow, S C)
 "submap[cast],W" = { action = "screencast-set-window", submap = "reset" }  # Screencast: share the focused window
 "submap[cast],O" = { action = "screencast-set-output", submap = "reset" }  # Screencast: share the focused monitor
 "submap[cast],Shift+W" = { action = "screencast-follow-window", submap = "reset" }  # Screencast: follow the focused window
