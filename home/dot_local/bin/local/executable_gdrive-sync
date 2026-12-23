@@ -272,26 +272,23 @@ preflight_checks() {
   return 0
 }
 
+local_file_md5() {
+  if [ -e "$1" ]; then
+    md5sum <"$1" | awk '{print $1}'
+  fi
+}
+
 remote_file_md5() {
-  local remote="$1"
   local json rc
-  set +e
-  json=$(rclone lsjson --hash "$remote" 2>/dev/null)
-  rc=$?
-  set -e
-
-  if [ "$rc" -eq 3 ]; then
-    # Remote directory/file does not exist yet
-    return 3
-  elif [ "$rc" -ne 0 ]; then
+  json=$(rclone lsjson --stat --hash-type md5 "$1" 2>>"$LOGFILE") || {
+    rc=$?
+    # Only an explicit not-found means the remote can be seeded.
+    if [ "$rc" -eq 3 ] || [ "$rc" -eq 4 ]; then
+      return 0
+    fi
     return "$rc"
-  fi
-
-  if [ -z "$json" ] || [ "$json" = "[]" ]; then
-    return 3
-  fi
-
-  printf '%s' "$json" | jq -r '.[0].Hashes.md5 // empty'
+  }
+  jq -er 'select(.IsDir == false) | .Hashes.md5 | strings | select(test("^[0-9a-f]{32}$"))' <<<"$json"
 }
 
 sync_bisync() {
@@ -339,144 +336,152 @@ sync_bisync() {
   return 1
 }
 
-sync_file() {
-  local job_id="$1"
-  local local_file="$2"
-  local remote="$3"
-  local file_mode="${4:-600}"
+# The caller holds the job lock. Keep the temporary copy private and on the
+# same filesystem as the target so verified downloads can be renamed in place.
+sync_file() (
+  umask 077
+  local job_id="$1" local_file="$2" remote="$3" file_mode="$4"
+  local state_file last_md5="" local_md5 remote_md5 verified_md5 current_md5
+  local tmp_file="" conflict_file action attempt
+  local flags=(--checksum "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO)
 
-  local safe_id
-  safe_id=$(sanitize_id "$job_id")
-  local state_file="${STATE_DIR}/${safe_id}.md5"
-  local last_md5="" local_md5="" remote_md5="" rc=0
-  local local_dir tmp_dl conflict_file
-
-  [ -f "$state_file" ] && last_md5=$(cat "$state_file" 2>/dev/null || true)
-  [ -f "$local_file" ] && local_md5=$(md5sum "$local_file" | awk '{print $1}')
-
-  set +e
-  remote_md5=$(remote_file_md5 "$remote")
-  rc=$?
-  set -e
-
-  if [ "$rc" -ne 0 ] && [ "$rc" -ne 3 ]; then
-    log "[$job_id] Failed to query remote '$remote' (rclone exit $rc)"
-    return 1
+  state_file="${STATE_DIR}/$(sanitize_id "$job_id").md5"
+  if [ -f "$state_file" ]; then
+    last_md5=$(cat "$state_file") || return 1
   fi
+  trap 'if [ -n "$tmp_file" ]; then rm -f -- "$tmp_file"; fi' EXIT
 
-  if [ -z "$local_md5" ] && [ -z "$remote_md5" ]; then
-    log "[$job_id] Neither local '$local_file' nor remote '$remote' exists, skipping"
-    return 0
-  fi
-
-  if [ -z "$local_md5" ]; then
-    log "[$job_id] Local file missing; downloading '$remote' -> '$local_file'"
-    if [ "$DRY_RUN" = true ]; then
-      return 0
-    fi
-    local_dir=$(dirname "$local_file")
-    mkdir -p "$local_dir"
-    tmp_dl=$(mktemp "${local_dir}/.$(basename "$local_file").XXXXXX")
-    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-      chmod "$file_mode" "$tmp_dl"
-      mv "$tmp_dl" "$local_file"
-      printf '%s\n' "$remote_md5" >"$state_file"
-      log "[$job_id] Downloaded successfully"
-      return 0
-    fi
-    rm -f "$tmp_dl"
-    log "[$job_id] Download FAILED"
-    return 1
-  fi
-
-  if [ -z "$remote_md5" ]; then
-    log "[$job_id] Remote missing; uploading '$local_file' -> '$remote'"
-    if [ "$DRY_RUN" = true ]; then
-      return 0
-    fi
-    if rclone copyto "$local_file" "$remote" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-      printf '%s\n' "$local_md5" >"$state_file"
-      log "[$job_id] Uploaded successfully"
-      return 0
-    fi
-    log "[$job_id] Upload FAILED"
-    return 1
-  fi
-
-  if [ "$local_md5" = "$remote_md5" ]; then
-    if [ "$last_md5" != "$local_md5" ] && [ "$DRY_RUN" = false ]; then
-      printf '%s\n' "$local_md5" >"$state_file"
-    fi
-    log "[$job_id] No changes ($local_md5)"
-    return 0
-  fi
-
-  # Local and remote differ
-  if [ -z "$last_md5" ]; then
-    # First run with differing files on both sides: never overwrite blindly
-    conflict_file="${local_file}.conflict-$(date '+%Y%m%d-%H%M%S')"
-    log "[$job_id] Initial conflict: local ($local_md5) and remote ($remote_md5) differ; saving remote copy to '$conflict_file'"
-    if [ "$DRY_RUN" = false ]; then
-      tmp_dl=$(mktemp "$(dirname "$local_file")/.$(basename "$local_file").XXXXXX")
-      if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-        chmod "$file_mode" "$tmp_dl"
-        mv "$tmp_dl" "$conflict_file"
-        notify_error "Sync conflict ($job_id)" "Remote copy saved to $(basename "$conflict_file"). Merge in app, then delete conflict file."
-      else
-        rm -f "$tmp_dl"
+  # A path event can be coalesced while the oneshot is running. Drain new
+  # saves here, but leave sustained activity to the next scheduled sync.
+  for attempt in {1..4}; do
+    local_md5=$(local_file_md5 "$local_file") || return 1
+    if [ -n "$local_md5" ] && [ "$local_md5" != "$last_md5" ] && [ "$DRY_RUN" = false ]; then
+      sleep 2
+      current_md5=$(local_file_md5 "$local_file") || return 1
+      if [ "$current_md5" != "$local_md5" ]; then
+        log "[$job_id] Still saving; retrying ($attempt/4)"
+        continue
       fi
     fi
-    return 1
-  fi
 
-  if [ "$local_md5" != "$last_md5" ] && [ "$remote_md5" = "$last_md5" ]; then
-    log "[$job_id] Local changed; uploading '$local_file' -> '$remote'"
-    if [ "$DRY_RUN" = true ]; then
-      return 0
+    remote_md5=$(remote_file_md5 "$remote") || {
+      log "[$job_id] Cannot determine remote checksum; leaving both copies untouched"
+      return 1
+    }
+    # If the previous upload succeeded but its verification was interrupted,
+    # the remote can still confirm that snapshot even after another local save.
+    if [ -f "$state_file.pending" ] && [ "$DRY_RUN" = false ]; then
+      if [ -n "$remote_md5" ] && [ "$remote_md5" = "$(<"$state_file.pending")" ]; then
+        mv -T -- "$state_file.pending" "$state_file" || return 1
+        last_md5="$remote_md5"
+        log "[$job_id] Verified previous upload"
+      else
+        rm -f -- "$state_file.pending" || return 1
+      fi
     fi
-    if rclone copyto "$local_file" "$remote" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-      printf '%s\n' "$local_md5" >"$state_file"
-      log "[$job_id] Uploaded successfully"
-      return 0
-    fi
-    log "[$job_id] Upload FAILED"
-    return 1
-  fi
 
-  if [ "$local_md5" = "$last_md5" ] && [ "$remote_md5" != "$last_md5" ]; then
-    log "[$job_id] Remote changed; downloading '$remote' -> '$local_file'"
-    if [ "$DRY_RUN" = true ]; then
+    if [ -z "$local_md5" ] && [ -z "$remote_md5" ]; then
+      log "[$job_id] Neither copy exists, skipping"
       return 0
-    fi
-    local_dir=$(dirname "$local_file")
-    tmp_dl=$(mktemp "${local_dir}/.$(basename "$local_file").XXXXXX")
-    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-      chmod "$file_mode" "$tmp_dl"
-      mv "$tmp_dl" "$local_file"
-      printf '%s\n' "$remote_md5" >"$state_file"
-      log "[$job_id] Downloaded successfully"
-      return 0
-    fi
-    rm -f "$tmp_dl"
-    log "[$job_id] Download FAILED"
-    return 1
-  fi
-
-  # Both changed independently
-  conflict_file="${local_file}.conflict-$(date '+%Y%m%d-%H%M%S')"
-  log "[$job_id] CONFLICT: both local ($local_md5) and remote ($remote_md5) changed since ($last_md5); saving remote copy to '$conflict_file'"
-  if [ "$DRY_RUN" = false ]; then
-    tmp_dl=$(mktemp "$(dirname "$local_file")/.$(basename "$local_file").XXXXXX")
-    if rclone copyto "$remote" "$tmp_dl" "${JOB_EXTRA_RCLONE_FLAGS[@]}" "${EXTRA_FLAGS[@]}" --log-file "$LOGFILE" --log-level INFO; then
-      chmod "$file_mode" "$tmp_dl"
-      mv "$tmp_dl" "$conflict_file"
-      notify_error "Sync conflict ($job_id)" "Both local and remote changed. Remote saved as $(basename "$conflict_file") — merge manually."
+    elif [ "$local_md5" = "$remote_md5" ]; then
+      action=unchanged
+    elif [ -z "$remote_md5" ] || [ "$remote_md5" = "$last_md5" ]; then
+      action=upload
+    elif [ -z "$local_md5" ] || [ "$local_md5" = "$last_md5" ]; then
+      action=download
     else
-      rm -f "$tmp_dl"
+      action=conflict
     fi
-  fi
+
+    if [ "$DRY_RUN" = true ]; then
+      log "[$job_id] Dry run: $action"
+      [ "$action" != conflict ] || return 1
+      return 0
+    fi
+
+    if [ "$action" = conflict ]; then
+      # The saved copy is also the deduplication record. Never advance the
+      # baseline on a conflict: another device may have made real edits.
+      for conflict_file in "$local_file".conflict-*; do
+        [ -f "$conflict_file" ] || continue
+        if [ "$(local_file_md5 "$conflict_file")" = "$remote_md5" ]; then
+          log "[$job_id] Unresolved conflict; remote copy already saved"
+          return 1
+        fi
+      done
+    fi
+
+    if [ "$action" != unchanged ] && [ -z "$tmp_file" ]; then
+      local local_dir
+      local_dir=$(dirname "$local_file") || return 1
+      mkdir -p -- "$local_dir" || return 1
+      tmp_file=$(mktemp "$local_dir/.gdrive-sync.XXXXXXXX") || return 1
+    fi
+
+    case "$action" in
+    unchanged)
+      log "[$job_id] No changes"
+      ;;
+    upload)
+      # Never give rclone the live file: retries must read the same bytes.
+      cp --reflink=auto --preserve=timestamps -- "$local_file" "$tmp_file" || return 1
+      verified_md5=$(local_file_md5 "$tmp_file") || return 1
+      [ "$verified_md5" = "$local_md5" ] || continue
+      log "[$job_id] Uploading snapshot"
+      if ! rclone copyto "$tmp_file" "$remote" "${flags[@]}"; then
+        log "[$job_id] Upload failed"
+        return 1
+      fi
+      printf '%s\n' "$local_md5" >"$state_file.pending" || return 1
+      if ! remote_md5=$(remote_file_md5 "$remote") || [ "$remote_md5" != "$local_md5" ]; then
+        log "[$job_id] Upload not verified; keeping previous sync state"
+        return 1
+      fi
+      log "[$job_id] Uploaded and verified"
+      ;;
+    download | conflict)
+      if ! rclone copyto "$remote" "$tmp_file" "${flags[@]}"; then
+        log "[$job_id] Download failed"
+        return 1
+      fi
+      verified_md5=$(local_file_md5 "$tmp_file") || return 1
+      if [ "$verified_md5" != "$remote_md5" ]; then
+        log "[$job_id] Download not verified; keeping local copy"
+        return 1
+      fi
+      chmod "$file_mode" "$tmp_file" || return 1
+      current_md5=$(local_file_md5 "$local_file") || return 1
+      [ "$current_md5" = "$local_md5" ] || continue
+      if [ "$action" = conflict ]; then
+        conflict_file="${local_file}.conflict-$(date '+%Y%m%d-%H%M%S-%N')"
+        mv -T -- "$tmp_file" "$conflict_file" || return 1
+        tmp_file=""
+        log "[$job_id] CONFLICT: saved remote copy to '$conflict_file'"
+        notify_error "Sync conflict ($job_id)" "Remote saved as $(basename "$conflict_file"). Merge manually."
+        return 1
+      fi
+      mv -T -- "$tmp_file" "$local_file" || return 1
+      tmp_file=""
+      log "[$job_id] Downloaded and verified"
+      ;;
+    esac
+
+    if [ "$action" = upload ] || [ "$last_md5" != "$remote_md5" ]; then
+      if [ "$action" != upload ]; then
+        printf '%s\n' "$remote_md5" >"$state_file.pending" || return 1
+      fi
+      mv -T -- "$state_file.pending" "$state_file" || return 1
+      last_md5="$remote_md5"
+    fi
+    current_md5=$(local_file_md5 "$local_file") || return 1
+    if [ "$current_md5" = "$last_md5" ]; then
+      return 0
+    fi
+    log "[$job_id] Local file changed during sync; checking again"
+  done
+  log "[$job_id] File still changing; deferring to next scheduled sync"
   return 1
-}
+)
 
 run_with_lock() {
   local job_id="$1"
