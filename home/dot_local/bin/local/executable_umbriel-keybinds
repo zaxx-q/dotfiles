@@ -42,6 +42,7 @@ class Bind:
     action: str
     title: str
     category: str
+    held_layer: bool
 
 
 def split_comment(line: str) -> tuple[str, str]:
@@ -161,39 +162,46 @@ def collect(
             continue
         title, category = titles.get(chord, ("", ""))
         binds.pop(chord, None)  # The winning bind takes the later position.
-        binds[chord] = Bind(chord, action, title or action.strip(), category)
+        held = isinstance(value, dict) and value.get("release") == "submap reset"
+        binds[chord] = Bind(chord, action, title or action.strip(), category, held)
 
 
-def submap_entry_chords(binds: dict[str, Bind]) -> dict[str, str]:
-    """Map each submap name to the chord that enters it."""
-    entries: dict[str, list[str]] = {}
+def submap_entries(binds: dict[str, Bind]) -> dict[str, list[Bind]]:
+    """Map each submap name to the bindings that enter it."""
+    entries: dict[str, list[Bind]] = {}
     for bind in binds.values():
         words = bind.action.split()
         if len(words) == 2 and words[0] == "submap" and words[1] != "reset":
-            entries.setdefault(words[1], []).append(bind.chord)
-    return {name: " / ".join(chords) for name, chords in entries.items()}
+            entries.setdefault(words[1], []).append(bind)
+    return entries
 
 
 def is_submap_exit(bind: Bind) -> bool:
     return bind.action.split() == ["submap", "reset"]
 
 
-def display_chord(chord: str, entries: dict[str, str]) -> str:
-    """Write `submap[layout],S` as `Mod+Ctrl+L, S` when the entry is known."""
+def display_chord(chord: str, entries: dict[str, list[Bind]]) -> str:
+    """Show held shortcuts as Mod+Space+S and sequences as Mod+O, S."""
     match = SUBMAP_CHORD_RE.match(chord)
     if match is None:
         return chord
     name, key = match.groups()
-    return f"{entries[name]}, {key}" if name in entries else f"[{name}] {key}"
+    if name not in entries:
+        return f"[{name}] {key}"
+    triggers = entries[name]
+    if len(triggers) == 1 and triggers[0].held_layer:
+        return f"{triggers[0].chord}+{key.removeprefix('Mod+')}"
+    return " / ".join(bind.chord for bind in triggers) + f", {key}"
 
 
 def build_menu(binds: dict[str, Bind]) -> dict[str, Bind]:
     """Return the menu lines and the bind each one stands for."""
-    entries = submap_entry_chords(binds)
+    entries = submap_entries(binds)
+    # A menu selection has no key release to leave a held layer. Offer its actions only.
     shown = [
         (display_chord(bind.chord, entries), bind)
         for bind in binds.values()
-        if not is_submap_exit(bind)
+        if not bind.held_layer and not is_submap_exit(bind)
     ]
     longest = max((len(chord) for chord, _ in shown), default=0)
     width = min(longest, MAX_CHORD_WIDTH)

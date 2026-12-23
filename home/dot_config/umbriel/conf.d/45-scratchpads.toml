@@ -2,7 +2,7 @@
 # Reference: https://docs.noctalia.dev/umbriel/scratchpad/
 #
 # Defining any [[scratchpad]] removes Umbriel's implicit "default" pad, so every scratchpad action has to
-# name one. Hold Mod+Space in Kanata, then press a letter (bindings in 76-binds-umbriel.toml):
+# name one. Hold Mod+Space and press a letter (bindings in 76-binds-umbriel.toml):
 #   A  show or hide the drop-down terminal (it is launched the first time)
 #   S  step through the stash one window at a time
 #   D  send the focused window to the stash, or bring it back

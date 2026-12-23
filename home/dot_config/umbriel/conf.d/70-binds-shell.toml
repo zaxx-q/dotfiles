@@ -1,4 +1,4 @@
-# Noctalia shell binds: launcher and panels, bar widgets, media and hardware keys, wallpaper.
+# Noctalia shell binds: panels, bar widgets, media and hardware keys, wallpaper.
 # Mod+Slash lists the trailing comment on each bind as its title, grouped by category.
 #
 # One-hand media chords: the Fn keys take two hands (Fn is in the bottom-left corner, the F-row at the top), so
@@ -16,13 +16,11 @@
 [keybinds]
 
 # Noctalia
-"Mod+Space" = "spawn noctalia msg panel-toggle launcher"  # Launcher
 "Mod+Alt+N" = "spawn noctalia msg panel-toggle control-center"  # Control center
 "Mod+Alt+Comma" = "spawn noctalia msg settings-toggle"  # Settings
 "Mod+V" = "spawn noctalia msg panel-toggle clipboard"  # Clipboard
 "Mod+Grave" = "spawn noctalia msg panel-toggle session"  # Session
 "Alt+Grave" = "spawn noctalia msg window-switcher"  # Window switcher
-"Mod+Shift+Space" = { action = "spawn noctalia msg bar-toggle", repeat = false }  # Bar toggle
 
 # Bar
 "Mod+Shift+A" = "spawn noctalia msg panel-toggle control-center audio"  # Audio

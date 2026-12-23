@@ -75,7 +75,7 @@ On Arch the portal is listed in `packages.yaml` (the `umbriel` package depends
 on it anyway). On Fedora, Terra's `umbriel` RPM requires it, so DNF installs
 it automatically.
 
-### kanata: thumb keys and the launcher
+### Thumb keys and the Umbriel shortcut layer
 
 In `home/.system/etc/kanata/config.kbd`, Henkan is Backspace; holding Muhenkan
 turns it into forward Delete on the navigation layer. CapsLock sends Meta the instant
@@ -83,11 +83,12 @@ it goes down, so Super+mouse chords work, and a quick tap takes that Meta back
 and sends Esc instead. Umbriel sees a Meta tap with nothing pressed in between,
 and its packaged config binds a bare `Mod` tap to the launcher, so every Esc tap
 on CapsLock would open it. That is why no bare `Mod` bind exists in this config.
-Tap `Mod+Space` to open the launcher on Space release (within 250 ms). Hold
-both and press `A`, `S`, `D` or `F` for scratchpads instead. There is no need
-to wait before pressing a letter. Kanata sends `Mod+F5` through `Mod+F8`
-respectively, so those chords also work directly without Kanata. Ordinary
-Space and `Mod+Shift+Space` (bar toggle) pass through immediately.
+
+Hold `Mod+Space` and press `A`, `S`, `D` or `F` for scratchpads, or `B` to toggle
+the bar. Umbriel enters the `quick` submap on press and leaves it on Space
+release. Tapping the chord alone does nothing. Kanata doesn't remap Space,
+so ordinary Space passes through immediately, with no tap-hold timer.
+To search, press `Mod+Tab` and start typing in the overview.
 
 ### Delete back to the start of the line
 
@@ -314,7 +315,7 @@ after a logout or shell restart. That file is local, not managed by chezmoi.
 | `run_onchange_before_00-create-dirs.sh.tmpl`                 | creates `~/.config/umbriel` when the package is installed                                                                                                                                                                       |
 | `run_onchange_before_10-install-packages.sh.tmpl`            | NVIDIA rule file renamed `51-limit-free-buffer-pool-umbriel.json`, matching process `umbriel` (a precaution, not measured)                                                                                                      |
 | `home/.chezmoitemplates/system-files`                        | `niri-uwsm.desktop` removed, the package installs `umbriel.desktop`                                                                                                                                                             |
-| `home/.system/etc/kanata/config.kbd`                         | Muhenkan + Henkan sends Delete; Mod+Space doubles as the scratchpad layer                                                                                                                                                       |
+| `home/.system/etc/kanata/config.kbd`                         | Muhenkan + Henkan sends Delete                                                                                                                                                                                                  |
 | `dot_config/systemd/user/noctalia.service`                   | ordered after `umbriel.service`, wanted by `umbriel-session.target`                                                                                                                                                             |
 | `dot_config/xdg-desktop-portal/`                             | `umbriel-portals.conf` added, `niri-portals.conf` deleted                                                                                                                                                                       |
 | `dot_config/umbriel/`                                        | new, see above                                                                                                                                                                                                                  |
@@ -329,7 +330,7 @@ The mpv image profile still uses X11 via Xwayland.
 
 Everything here is configured and bound. Press `Mod+Slash` for a searchable list
 of every bind, or `Mod+Shift+Slash` for Umbriel's own cheatsheet.
-Release the mode chord to see a temporary Noctalia notification with the next keys.
+For layout, effects and screencast menus, release the mode chord to see the next keys.
 `Esc` cancels; `umbriel submap` prints the active mode. Notifications can be hidden by Do Not Disturb.
 
 Use `Mod+Shift+U` for Wayscriber annotations and `Mod+Shift+O` to toggle glass.
@@ -510,13 +511,13 @@ At migration time the 113 extra bindings were in `conf.d/76-binds-umbriel.toml` 
 
 | Niri key          | What it did        | Umbriel key       | Umbriel action                                   | Status  | Note                                 |
 | :---------------- | :----------------- | :---------------- | :----------------------------------------------- | :------ | :----------------------------------- |
-| `Mod+Space`       | Launcher           | `Mod+Space`       | `spawn noctalia msg panel-toggle launcher`       | same    |                                      |
+| `Mod+Space`       | Launcher           | `Mod+Space`       | `spawn noctalia msg panel-toggle launcher`       | same    | Later used for the Umbriel layer     |
 | `Mod+Alt+N`       | Control center     | `Mod+Alt+N`       | `spawn noctalia msg panel-toggle control-center` | same    |                                      |
 | `Mod+Alt+Comma`   | Settings           | `Mod+Alt+Comma`   | `spawn noctalia msg settings-toggle`             | same    |                                      |
 | `Mod+V`           | Clipboard          | `Mod+V`           | `spawn noctalia msg panel-toggle clipboard`      | same    |                                      |
 | `Mod+Grave`       | Session            | `Mod+Grave`       | `spawn noctalia msg panel-toggle session`        | same    |                                      |
 | `Alt+Grave`       | Window switcher    | `Alt+Grave`       | `spawn noctalia msg window-switcher`             | same    |                                      |
-| `Mod+Shift+Space` | Bar toggle         | `Mod+Shift+Space` | `spawn noctalia msg bar-toggle`                  | same    |                                      |
+| `Mod+Shift+Space` | Bar toggle         | `Mod+Shift+Space` | `spawn noctalia msg bar-toggle`                  | same    | Later moved to `Mod+Space+B`         |
 | `Mod+F1`          | Keybind cheatsheet | -                 | -                                                | dropped | Use `Mod+Slash` or `Mod+Shift+Slash` |
 
 ### Pointer

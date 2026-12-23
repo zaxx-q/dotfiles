@@ -1,7 +1,6 @@
 ;; Kanata configuration — replaces keyd /etc/keyd/default.conf
 ;;
 ;; CapsLock: tap → Esc, hold → Meta (Super)
-;; Mod + Space: tap for launcher, hold for scratchpads (A terminal, S cycle, D send/restore, F stash)
 ;; Japanese keyboard ergonomic remappings
 ;; Muhenkan held → nav layer (vim-style hjkl, u/d = page up/down, thumb Backspace = Delete)
 ;; CapsLock + Muhenkan held together, either order → pointer layer
@@ -27,7 +26,6 @@
   ro
   a  h  j  k  l  ;  u  d  c
   f  s  e
-  spc
 )
 
 (defalias
@@ -118,13 +116,6 @@
   lsft          ;; ro → shift
   a  h  j  k  l  ;  u  d  c
   f  s  e
-  ;; Only bare Mod+Space waits for a tap. M-spc keeps the launcher chord intact
-  ;; even if Mod comes up first. A second key activates the layer immediately.
-  (switch
-    (lsft rsft lctl rctl lalt ralt) spc break
-    (lmet rmet) (tap-hold-press 0 250 M-spc (layer-while-held pads)) break
-    () spc break
-  )
 )
 
 (deflayer nav
@@ -138,7 +129,6 @@
   _
   home  left  down  up  right  end  pgup  pgdn  @capsw
   _  _  _
-  _
 )
 
 ;; Active only while CapsLock is held. Its one job: Muhenkan pressed now = pointer layer.
@@ -153,7 +143,6 @@
   _
   _  _  _  _  _  _  _  _  _
   _  _  _
-  _
 )
 
 ;; Pointer layer (CapsLock + Muhenkan). Right hand moves and scrolls, left hand clicks.
@@ -171,15 +160,4 @@
   _
   @slo  @ml  @md  @mu  @mr  _  @wu  @wd  _
   mlft  mrgt  mmid
-  _
-)
-
-;; Umbriel binds Mod+F5–F8 in 76-binds-umbriel.toml. Don't send bare function
-;; keys if Mod was released first, or let a stray key run another Mod shortcut.
-(deflayermap (pads)
-  a (fork a f5 (lmet rmet))
-  s (fork s f6 (lmet rmet))
-  d (fork d f7 (lmet rmet))
-  f (fork f f8 (lmet rmet))
-  ___ XX
 )

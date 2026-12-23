@@ -3,10 +3,10 @@
 # `# Category` comments group the entries there.
 #
 # Not bound on purpose: a bare `Mod` tap. Umbriel's default opens the launcher on it, but kanata sends Meta
-# for every CapsLock tap (see /etc/kanata/config.kbd), so it would pop the launcher up each time. Mod+Space
-# still opens it.
+# for every CapsLock tap (see /etc/kanata/config.kbd), so it would pop the launcher up each time.
+# Hold Mod+Space for scratchpads and the bar. Releasing Space exits the layer.
 #
-# Release the entry chord for a transient Noctalia hint, then press one key (Esc leaves).
+# For these three menus, release the entry chord for a Noctalia hint, then press one key (Esc leaves).
 #   Mod+O       layout mode   S scrolling, D dwindle, M master, F stacking, Space cycle, X split direction,
 #               = / - master count, arrows halves, 1-4 quarters, C clear (the last two are stacking only)
 #   Mod+Alt+O   effects mode  B border, W window, S screen, C cursor (add Shift to toggle instead of cycle),
@@ -18,11 +18,13 @@
 
 [keybinds]
 
-# Scratchpads
-"Mod+F5" = { action = "scratchpad-toggle terminal", repeat = false }  # Mod+Space+A: Toggle drop-down terminal
-"Mod+F6" = "scratchpad-window-cycle stash"  # Mod+Space+S: Cycle stash windows
-"Mod+F7" = { action = "window-toggle-scratchpad stash", repeat = false }  # Mod+Space+D: Send window to stash or restore it
-"Mod+F8" = { action = "scratchpad-toggle stash", repeat = false }  # Mod+Space+F: Show or hide the stash
+# Scratchpads and bar
+"Mod+Space" = { action = "submap quick", release = "submap reset", repeat = false }  # Hold for scratchpads and bar
+"submap[quick],Mod+A" = { action = "scratchpad-toggle terminal", repeat = false }  # Toggle drop-down terminal
+"submap[quick],Mod+S" = "scratchpad-window-cycle stash"  # Cycle stash windows
+"submap[quick],Mod+D" = { action = "window-toggle-scratchpad stash", repeat = false }  # Send window to stash or restore it
+"submap[quick],Mod+F" = { action = "scratchpad-toggle stash", repeat = false }  # Show or hide the stash
+"submap[quick],Mod+B" = { action = "spawn noctalia msg bar-toggle", repeat = false }  # Toggle bar
 
 # Overview and window switching
 "Mod+Shift+Tab" = { action = "overview-toggle spread", repeat = false }  # Window overview (spread)
