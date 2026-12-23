@@ -11,7 +11,7 @@ recording (the same job the plugin's bar widget did).
     screen-toolkit                  tools menu (or stop the active recording)
     screen-toolkit menu             tools menu, even while recording
 
-    screen-toolkit color            pick a colour from the screen (hyprpicker)
+    screen-toolkit color            pick a colour from the screen (Noctalia loupe, else hyprpicker)
     screen-toolkit ocr              region -> text -> clipboard (tesseract)
     screen-toolkit qr               region -> decode QR / barcode (zbarimg)
     screen-toolkit palette          region -> up to 8 dominant colours
@@ -19,7 +19,7 @@ recording (the same job the plugin's bar widget did).
     screen-toolkit measure          region -> "W x H px" -> clipboard
     screen-toolkit annotate         region -> annotation editor   (alias: markup)
     screen-toolkit annotate-fullscreen                            (markup-fs)
-    screen-toolkit annotate-window  focused window                (markup-window)
+    screen-toolkit annotate-window  one window (Umbriel, niri)    (markup-window)
     screen-toolkit record           record a region as GIF        (record-gif)
     screen-toolkit record-mp4       record a region as MP4
     screen-toolkit record-fullscreen        fullscreen GIF
@@ -41,15 +41,27 @@ Subcommand names are case/dash-insensitive and match the plugin's IPC names,
 so `annotateFullscreen`, `annotate-fullscreen` and `annotate_fullscreen` all work.
 Pass `-n` / `--no-result-menu` to skip the follow-up result menu for one run.
 
-Umbriel (~/.config/umbriel/conf.d/72-binds-capture.toml):
+Umbriel (~/.config/umbriel/config.toml):
 
     [keybinds]
-    "Alt+Print" = "spawn screen-toolkit"
-    "Alt+Shift+Print" = "spawn screen-toolkit ocr"
-    "Mod+Ctrl+Print" = "spawn screen-toolkit color --no-result-menu"
+    "Mod+Shift+S" = { action = "spawn screen-toolkit", repeat = false }
+    "Mod+Shift+O" = { action = "spawn screen-toolkit ocr", repeat = false }
+    "Mod+Shift+C" = { action = "spawn screen-toolkit color --no-result-menu", repeat = false }
 
-(`spawn` runs the command through `sh` with Umbriel's PATH. Use an absolute
-path if ~/.local/bin is not on it.)
+(`repeat = false` stops a held key from launching it twice. Use an absolute
+path if ~/.local/bin is not on Umbriel's PATH.) Window Markup lists the
+on-screen windows, focused one first, and captures the one you pick.
+
+niri (~/.config/niri/config.kdl):
+
+    binds {
+        Mod+Shift+S hotkey-overlay-title="Screen Toolkit" { spawn "screen-toolkit"; }
+        Mod+Shift+O { spawn "screen-toolkit" "ocr"; }
+        Mod+Shift+C { spawn "screen-toolkit" "color" "--no-result-menu"; }
+    }
+
+(`spawn` looks the program up in niri's PATH. Use an absolute path if
+~/.local/bin is not on it.)
 
 Configuration: optional ~/.config/screen-toolkit/config.toml (Python 3.11+),
 using the plugin's setting names. Any key can also be set per run with an
@@ -74,7 +86,8 @@ environment variable, SCREEN_TOOLKIT_<KEY>, e.g. SCREEN_TOOLKIT_RECORD_FPS=30.
     gif-max-seconds          = 30                    # 1-600
     gif-fps                  = 15                    # default GIF frame rate, 5-60
     capture-backend          = "auto"                # auto | noctalia | grim
-    region-timeout           = 30                    # seconds to wait for Noctalia's region overlay
+    region-timeout           = 55                    # seconds to wait for Noctalia's region overlay
+    color-picker-backend     = "auto"                # auto | native | hyprpicker
     result-menu              = true                  # follow-up menu after a result
 
 Uploads (Share and Lens): with `upload-provider = "auto"` an x02 key is used if
@@ -85,13 +98,13 @@ skips tmpfiles.org, whose downloads Google can't fetch.
 
 Dependencies (only what the tools you use need; `screen-toolkit doctor` checks):
     noctalia   menu, screenshots, notifications, annotation editor
-    hyprpicker colour picker              tesseract + imagemagick   OCR, palette
+    hyprpicker colour picker (fallback)   tesseract + imagemagick   OCR, palette
     zbar       QR (zbarimg)               curl         Lens and share uploads
     slurp      region recording (and the grim backend)
     ffmpeg/ffprobe  recording, GIF        gpu-screen-recorder | wl-screenrec | wf-recorder
     wl-clipboard (wl-copy)  clipboard     translate-shell (trans)  translation
     qrencode   QR for share links         xdg-open     open links / previews
-    umbriel    focused output (recording) pactl        single-source audio device
+    umbriel / niri  window capture        pactl        single-source audio device
 """
 
 from __future__ import annotations
@@ -119,7 +132,7 @@ try:
 except ImportError:  # pragma: no cover
     tomllib = None
 
-VERSION = "1.1.0"  # follows the Noctalia plugin up to v2.1.3
+VERSION = "1.3.0"  # follows the Noctalia plugin up to v2.2.0
 APP = "screen-toolkit"
 TITLE = "Screen Toolkit"
 DEBUG = bool(os.environ.get("SCREEN_TOOLKIT_DEBUG"))
@@ -276,7 +289,8 @@ DEFAULTS = {
     "gif-max-seconds": 30,
     "gif-fps": 15,
     "capture-backend": "auto",
-    "region-timeout": 30,
+    "region-timeout": 55,
+    "color-picker-backend": "auto",
     "result-menu": True,
 }
 CHOICES = {
@@ -284,6 +298,7 @@ CHOICES = {
     "upload-provider": ("auto", "uguu", "tmpfiles", "pomf", "catbox"),
     "record-codec": ("h264", "hevc", "av1"),
     "capture-backend": ("auto", "noctalia", "grim"),
+    "color-picker-backend": ("auto", "native", "hyprpicker"),
 }
 RANGES = {"record-fps": (15, 240), "gif-max-seconds": (1, 600), "gif-fps": (5, 60),
           "region-timeout": (3, 600)}
@@ -566,23 +581,59 @@ def rt_set(**items) -> None:
 # ── Compositor helpers ──────────────────────────────────────────────────────
 
 
-def is_umbriel() -> bool:
-    return bool(os.environ.get("UMBRIEL_SOCKET")) or os.environ.get("XDG_CURRENT_DESKTOP", "").lower() == "umbriel"
+def compositor() -> str:
+    """"umbriel", "niri", or whatever XDG_CURRENT_DESKTOP says.
+
+    XDG_CURRENT_DESKTOP wins over the socket variables: after switching
+    compositors the old one's socket can linger in the systemd environment.
+    """
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    if desktop in ("umbriel", "niri"):
+        return desktop
+    if os.environ.get("UMBRIEL_SOCKET"):
+        return "umbriel"
+    if os.environ.get("NIRI_SOCKET"):
+        return "niri"
+    return desktop or "unknown"
+
+
+def umbriel_query(what: str):
+    """The parsed reply of `umbriel <what> --json`, or None if the query failed."""
+    r = run(["umbriel", what, "--json"], timeout=5)
+    if r.returncode != 0:
+        return None
+    try:
+        return json.loads(r.stdout)
+    except ValueError:
+        return None
+
+
+def niri_env() -> dict:
+    env = dict(os.environ)
+    if not env.get("NIRI_SOCKET"):
+        socks = sorted(Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}").glob("niri*.sock"))
+        if socks:
+            env["NIRI_SOCKET"] = str(socks[0])
+    return env
 
 
 def focused_output():
     """Focused output as {name, x, y, w, h} in logical pixels, or None."""
     try:
-        if is_umbriel() and have("umbriel"):
-            r = run(["umbriel", "outputs", "--json"], timeout=5)
-            outputs = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else []
-            if isinstance(outputs, dict):  # the raw {"ok": [...]} reply
-                outputs = outputs.get("ok", [])
-            for o in outputs:
-                if o.get("focused"):
+        if compositor() == "umbriel" and have("umbriel"):
+            for o in umbriel_query("outputs") or []:
+                if o.get("focused") and o.get("enabled", True):
                     pos, size = o["position"], o["logical_size"]
-                    return {"name": o.get("name"), "x": pos["x"], "y": pos["y"],
+                    return {"name": o["name"], "x": pos["x"], "y": pos["y"],
                             "w": size["width"], "h": size["height"]}
+        if compositor() == "niri" and have("niri"):
+            r = run(["niri", "msg", "--json", "focused-output"], env=niri_env(), timeout=5)
+            d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+            while isinstance(d, dict) and ("Ok" in d or "FocusedOutput" in d):
+                d = d.get("Ok", d.get("FocusedOutput"))
+            if isinstance(d, dict) and d.get("logical"):
+                lg = d["logical"]
+                return {"name": d.get("name"), "x": lg["x"], "y": lg["y"], "w": lg["width"], "h": lg["height"]}
         if have("hyprctl"):
             r = run(["hyprctl", "monitors", "-j"], timeout=5)
             for m in json.loads(r.stdout or "[]"):
@@ -694,24 +745,89 @@ def _capture_grim(kind: str, tdir: Path) -> Path:
     return out
 
 
-def capture_window() -> Path:
-    """The focused window at native resolution, from Noctalia (no region overlay needed).
-
-    Noctalia's `screenshot-window` needs a compositor that offers window capture
-    sources (ext-image-copy-capture with foreign-toplevel sources); Umbriel does.
-    It takes the focused window only, and never includes the pointer.
-    """
-    need("noctalia")
+def capture_niri_window() -> Path:
+    """The focused window, straight from niri (no region overlay needed)."""
+    need("niri")
     time.sleep(0.3)
     tdir = new_capture_dir()
-    r = run(["noctalia", "msg", "screenshot-window", "--save-to-file", "--no-copy-to-clipboard",
-             "--no-pipe-to-command", "--no-annotate", "--directory", tdir, "--filename-pattern", "capture",
-             "--format", "png"], timeout=20)
-    f = wait_for_png(tdir, 10) if r.returncode == 0 else None
-    if f is None:
+    out = tdir / "window.png"
+    r = run(["niri", "msg", "action", "screenshot-window", "--path", out], env=niri_env(), timeout=20)
+    if r.returncode != 0 or wait_for_png(out, 5) is None:
         shutil.rmtree(tdir, ignore_errors=True)
-        raise ToolError("Window capture failed (is a window focused?).")
-    return f
+        raise ToolError("Screen capture failed.")
+    return out
+
+
+def _umbriel_focused_id() -> str | None:
+    w = umbriel_query("focused-window")
+    return w.get("id") if isinstance(w, dict) else None
+
+
+def pick_umbriel_window() -> str:
+    """The id of an on-screen window, chosen from a menu when there are several."""
+    wins = umbriel_query("windows")
+    if not isinstance(wins, list):
+        raise ToolError("Could not list windows (umbriel windows).")
+    wins = [w for w in wins if w.get("id") and w.get("visible")
+            and not w.get("minimized") and not w.get("tab_hidden")]
+    if not wins:
+        raise ToolError("No window to capture.")
+    if len(wins) == 1:
+        return wins[0]["id"]
+    focused = _umbriel_focused_id()
+    wins.sort(key=lambda w: w["id"] != focused)  # focused first, so Enter takes it
+    several_outputs = len({w.get("output") for w in wins}) > 1
+    entries = []
+    for w in wins:
+        desc = [w.get("app_id", ""), w.get("output", "") if several_outputs else "",
+                "focused" if w["id"] == focused else ""]
+        entries.append((w["id"], w.get("title") or w.get("app_id") or "window",
+                        " · ".join(d for d in desc if d)))
+    key, _ = menu(entries, "Markup which window?")
+    if key is None:
+        raise Cancelled()
+    return key
+
+
+def _umbriel_screenshot_focused(wid: str, out: Path) -> None:
+    """Capture with Umbriel's screenshot-window, which only takes the focused window."""
+    previous = _umbriel_focused_id()
+    if previous != wid:
+        if run(["umbriel", "msg", "window-focus", wid], timeout=10).returncode != 0:
+            raise ToolError("Could not focus that window to capture it.")
+        time.sleep(0.4)  # let the view finish scrolling or switching
+    try:
+        if _umbriel_focused_id() != wid:  # never capture some other window by mistake
+            raise ToolError("Could not focus that window to capture it.")
+        r = run(["umbriel", "msg", "screenshot-window", "--pipe", f"cat > {shlex.quote(str(out))}"], timeout=20)
+        if r.returncode != 0 or wait_for_png(out, 5) is None:
+            log(f"umbriel screenshot-window: {r.stderr.strip()}")
+            raise ToolError("Screen capture failed.")
+    finally:
+        if previous and previous != wid:
+            run(["umbriel", "msg", "window-focus", previous], timeout=10)
+
+
+def capture_umbriel_window() -> Path:
+    need("umbriel")
+    time.sleep(0.4)  # let the tools panel close and focus return to the window
+    wid = pick_umbriel_window()
+    time.sleep(0.3)
+    tdir = new_capture_dir()
+    out = tdir / "window.png"
+    try:
+        # grim 1.5+ can capture a window by id without touching focus.
+        if wid != _umbriel_focused_id() and have("grim"):
+            r = run(["grim", "-T", wid, out], timeout=20)
+            if r.returncode == 0 and png_complete(out):
+                return out
+            log(f"grim -T: {r.stderr.strip()}")
+            out.unlink(missing_ok=True)
+        _umbriel_screenshot_focused(wid, out)
+    except BaseException:
+        shutil.rmtree(tdir, ignore_errors=True)
+        raise
+    return out
 
 
 # ── Tool: colour picker ─────────────────────────────────────────────────────
@@ -767,18 +883,73 @@ def push_color_history(hexcode: str) -> None:
     state_set(color_history=([hexcode.upper()] + hist)[:MAX_COLOR_HISTORY])
 
 
-def tool_color() -> None:
+PICK_TIMEOUT = 120  # seconds to wait for a pick in Noctalia's loupe
+HEX_RE = re.compile(r"#?([0-9a-fA-F]{6})")
+
+
+def native_picker_available() -> bool:
+    if not have("noctalia"):
+        return False
+    r = run(["noctalia", "msg", "--help"], timeout=10)
+    text = r.stdout + r.stderr
+    return r.returncode == 0 and "color-pick" in text and "clipboard-text" in text
+
+
+def _clipboard_text() -> str:
+    r = run(["noctalia", "msg", "clipboard-text"], timeout=10)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def _pick_native() -> str | None:
+    """Pick with Noctalia's loupe; None if it couldn't be started.
+
+    The IPC returns as soon as the loupe opens and copies the pick to the
+    clipboard, so wait for a new hex colour to appear there. A cancel leaves
+    the clipboard alone (as does picking the colour already on it).
+    """
+    before = _clipboard_text()
+    token = f"{os.getpid()}-{time.monotonic_ns()}"
+    rt_set(color_pick=token)
+    if run(["noctalia", "msg", "color-pick"], timeout=10).returncode != 0:
+        return None
+    deadline = time.monotonic() + PICK_TIMEOUT
+    while time.monotonic() < deadline:
+        cur = _clipboard_text()
+        if rt_load().get("color_pick") != token:
+            raise Cancelled()  # a newer pick has taken over
+        if cur != before:
+            m = HEX_RE.fullmatch(cur)
+            if m and cur.startswith("#"):
+                return m.group(1)
+        time.sleep(0.1)
+    raise Cancelled()
+
+
+def _pick_hyprpicker() -> str:
     need("hyprpicker")
-    time.sleep(0.15)
     h = run(["hyprpicker", "--help"], timeout=10)
     argv = ["hyprpicker", "--no-fancy", "--format=hex"]
     if "--radius" in h.stdout + h.stderr:
         argv.append("--radius=65")
     r = run(argv)  # blocks until a pixel is picked
     lines = [l.strip() for l in r.stdout.splitlines() if l.strip()]
-    hexcode = lines[-1].lstrip("#") if lines else ""
-    if r.returncode != 0 or not re.fullmatch(r"[0-9a-fA-F]{6}", hexcode):
+    m = HEX_RE.fullmatch(lines[-1]) if lines else None
+    if r.returncode != 0 or not m:
         raise Cancelled()
+    return m.group(1)
+
+
+def tool_color() -> None:
+    backend = cfg["color-picker-backend"]
+    time.sleep(0.4)  # let the dmenu panel finish closing before the screen freezes
+    hexcode = None
+    if backend != "hyprpicker":
+        if native_picker_available():
+            hexcode = _pick_native()
+        if hexcode is None and backend == "native":
+            raise ToolError("Noctalia's color picker isn't available. Set color-picker-backend to auto or hyprpicker.")
+    if hexcode is None:
+        hexcode = _pick_hyprpicker()
     c = color_formats(int(hexcode[0:2], 16), int(hexcode[2:4], 16), int(hexcode[4:6], 16))
     copy_text(c["hex"])
     push_color_history(c["hex"])
@@ -1036,11 +1207,12 @@ def save_screenshot(src: Path) -> Path | None:
 
 def tool_annotate(kind: str) -> None:
     if kind == "window":
-        try:
-            f = capture_window()
-        except ToolError as e:
-            log(f"capture_window: {e}")
-            notify("Window snap isn't available here — drag a region instead.")
+        if compositor() == "umbriel":
+            f = capture_umbriel_window()
+        elif compositor() == "niri":
+            f = capture_niri_window()
+        else:
+            notify("Window snap isn't supported on this compositor — drag a region instead.")
             f = capture("region")
     else:
         f = capture(kind)
@@ -1870,7 +2042,7 @@ TOOLS = [  # key, label, description, action
     ("measure", "Measure", "Measure region size in pixels", lambda: tool_measure()),
     ("annotate", "Markup", "Draw and annotate a region", lambda: tool_annotate("region")),
     ("annotate_fs", "Markup Fullscreen", "Annotate the entire screen", lambda: tool_annotate("fullscreen")),
-    ("annotate_win", "Markup Window", "Annotate the focused window", lambda: tool_annotate("window")),
+    ("annotate_win", "Markup Window", "Annotate a single window", lambda: tool_annotate("window")),
     ("record_gif", "Record GIF", "Record a screen region as GIF", lambda: record_start(True, "gif")),
     ("record_mp4", "Record MP4", "Record a screen region as MP4", lambda: record_start(True, "mp4")),
     ("record_gif_fs", "Record GIF (fullscreen)", "Record the entire screen as GIF",
@@ -1938,14 +2110,14 @@ FEATURES = [  # feature, [dependencies; "a|b" = any of]
     ("Tools menu, notifications, annotation", ["noctalia"]),
     ("Screenshots (alternative backend)", ["grim", "slurp"]),
     ("Clipboard", ["wl-copy|noctalia"]),
-    ("Color picker", ["hyprpicker"]),
+    ("Color picker (Noctalia loupe or fallback)", ["noctalia|hyprpicker"]),
     ("OCR", ["tesseract", "magick|convert"]),
     ("QR / barcode", ["zbarimg"]),
     ("Palette", ["magick|convert"]),
     ("Google Lens / Share", ["curl", "xdg-open"]),
     ("Share QR code", ["qrencode"]),
     ("Translation", ["trans"]),
-    ("Markup window", ["noctalia"]),
+    ("Markup window (Umbriel, niri)", ["umbriel|niri"]),
     ("Markup fallback editor", ["satty|swappy"]),
     ("Region recording", ["slurp", "wl-screenrec|wf-recorder"]),
     ("Fullscreen recording", ["gpu-screen-recorder|wl-screenrec|wf-recorder"]),
@@ -1980,7 +2152,12 @@ def doctor() -> None:
     except ToolError as e:
         backend = f"unavailable — {e}"
     print(f"  capture backend : {backend}")
-    print(f"  compositor      : {'umbriel' if is_umbriel() else os.environ.get('XDG_CURRENT_DESKTOP') or 'unknown'}")
+    native = native_picker_available()
+    pref = cfg["color-picker-backend"]
+    picker = "hyprpicker" if pref == "hyprpicker" or (pref == "auto" and not native) else (
+        "Noctalia loupe" if native else "unavailable (no color-pick in this Noctalia)")
+    print(f"  color picker    : {picker}")
+    print(f"  compositor      : {compositor()}")
     print(f"  uploads go to   : {upload_route()}")
     print(f"  videos saved to : {videos_dir()}")
     print(f"  screenshots to  : {screenshots_dir()}{'' if cfg['annotate-keep-raw'] else ' (annotate-keep-raw is off)'}")
