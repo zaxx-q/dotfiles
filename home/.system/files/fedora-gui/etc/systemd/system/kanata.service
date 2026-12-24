@@ -5,6 +5,8 @@ After=local-fs.target
 
 [Service]
 Type=simple
+User=kanata
+Environment=KANATA_UDEV=1
 ExecStart=/usr/bin/kanata --cfg /etc/kanata/config.kbd
 Restart=on-failure
 RestartSec=3

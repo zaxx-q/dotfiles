@@ -1,0 +1,23 @@
+# Allow Kanata to create its output, even before the uinput module is loaded.
+KERNEL=="uinput", OWNER="kanata", OPTIONS+="static_node=uinput"
+
+SUBSYSTEM!="input", GOTO="kanata_end"
+KERNEL!="event*", GOTO="kanata_end"
+ACTION=="remove", GOTO="kanata_end"
+
+# Skip uinput devices and mixed-function nodes even if they also report a mouse
+# or keyboard. In particular, a TrackPoint reports ID_INPUT_MOUSE=1.
+DEVPATH=="/devices/virtual/input/*", GOTO="kanata_end"
+ENV{ID_INPUT_POINTINGSTICK}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_TOUCHPAD}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_TOUCHSCREEN}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_TABLET}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_TABLET_PAD}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_JOYSTICK}=="1", GOTO="kanata_end"
+ENV{ID_INPUT_SWITCH}=="1", GOTO="kanata_end"
+
+# Preserve the existing input group. Kanata itself is not a member.
+ENV{ID_INPUT_KEYBOARD}=="1", OWNER="kanata"
+ENV{ID_INPUT_MOUSE}=="1", OWNER="kanata"
+
+LABEL="kanata_end"

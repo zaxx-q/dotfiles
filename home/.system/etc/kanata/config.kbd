@@ -1,14 +1,21 @@
 ;; Kanata configuration — replaces keyd /etc/keyd/default.conf
 ;;
 ;; CapsLock: tap → Esc, hold → Meta (Super)
+;; Mouse: middle + wheel → zoom, middle + right → reset. Hold 250 ms before dragging.
 ;; Japanese keyboard ergonomic remappings
 ;; Muhenkan held → nav layer (vim-style hjkl, u/d = page up/down, thumb Backspace = Delete)
 ;; CapsLock + Muhenkan held together, either order → pointer layer
 ;;   (hjkl move, u/d scroll, f/e/s left/middle/right click, a slow)
 
-(defcfg
-  process-unmapped-keys yes
-)
+;; Only the unprivileged service has udev-filtered access. A manual root run
+;; must not use "any": that would grab the touchpad, lid switch, etc.
+(environment (KANATA_UDEV 1)
+  (defcfg process-unmapped-keys yes
+          linux-device-detect-mode any
+          linux-continue-if-no-devs-found yes))
+(environment (KANATA_UDEV "")
+  (defcfg process-unmapped-keys yes
+          linux-device-detect-mode keyboard-mice))
 
 ;; Re-holds Meta, but only if CapsLock is physically still down at that moment.
 (defvirtualkeys
@@ -26,6 +33,7 @@
   ro
   a  h  j  k  l  ;  u  d  c
   f  s  e
+  mmid  mrgt  mwu  mwd
 )
 
 (defalias
@@ -60,6 +68,12 @@
         )
         (on-release release-vkey rearm)   ;; letting go of CapsLock also drops a re-held Meta (see below)
       )
+
+  ;; A tap clicks on release. Another input within 250 ms activates the zoom layer
+  ;; until middle release; waiting instead sends a real held button for dragging.
+  ;; Bypass the timer for modified clicks (notably Mod+middle and Mod+Ctrl+middle).
+  mid (fork (tap-hold-press-timeout 0 250 mmid (layer-while-held zoom) mmid)
+            mmid (lmet rmet lctl rctl lsft rsft lalt ralt))
 
   ;; Muhenkan: hold → nav layer
   nav (layer-toggle nav)
@@ -116,6 +130,7 @@
   lsft          ;; ro → shift
   a  h  j  k  l  ;  u  d  c
   f  s  e
+  @mid  mrgt  mwu  mwd
 )
 
 (deflayer nav
@@ -129,6 +144,7 @@
   _
   home  left  down  up  right  end  pgup  pgdn  @capsw
   _  _  _
+  _  _  _  _
 )
 
 ;; Active only while CapsLock is held. Its one job: Muhenkan pressed now = pointer layer.
@@ -143,6 +159,7 @@
   _
   _  _  _  _  _  _  _  _  _
   _  _  _
+  _  _  _  _
 )
 
 ;; Pointer layer (CapsLock + Muhenkan). Right hand moves and scrolls, left hand clicks.
@@ -160,4 +177,12 @@
   _
   @slo  @ml  @md  @mu  @mr  _  @wu  @wd  _
   mlft  mrgt  mmid
+  _  _  _  _
+)
+
+;; Use Umbriel's existing Mod+Ctrl+Equal/Minus/0 shortcuts (76-binds-umbriel.toml).
+(deflayermap (zoom)
+  mwu  M-C-=
+  mwd  M-C--
+  mrgt (macro M-C-0)
 )

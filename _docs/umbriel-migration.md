@@ -90,6 +90,25 @@ release. Tapping the chord alone does nothing. Kanata doesn't remap Space,
 so ordinary Space passes through immediately, with no tap-hold timer.
 To search, press `Mod+Tab` and start typing in the overview.
 
+### Zoom with the mouse
+
+Press the wheel and start scrolling within 250 ms to zoom the monitor under the
+pointer. Keep holding the wheel to continue zooming. Right-click during zoom,
+or within the initial 250 ms, to reset. Release the wheel to end the gesture.
+
+A quick middle click reaches the app on release (including autoscroll). For a
+middle drag, hold the wheel for 250 ms **before moving**. Modified clicks bypass
+the timer, so `Mod+MouseMiddle` still pans the strip immediately.
+
+Kanata sends Umbriel's existing zoom shortcuts. On Fedora desktops, the service
+runs as the `kanata` system user. `/etc/udev/rules.d/71-kanata.rules` gives it
+access to keyboards and ordinary mice as they connect. Kanata handles hotplug
+itself, without a polling script or a service restart. Touchpads, pointing
+sticks, controllers and switches (including ThinkPad Extra Buttons) stay native.
+
+Don't add the service account to the `input` group: that would bypass the filter.
+Check which devices it grabbed with `journalctl -b -u kanata -g registering`.
+
 ### Delete back to the start of the line
 
 `Mod+Backspace` (CapsLock + Henkan) runs `umbriel-delete-left`. It sends F13 to

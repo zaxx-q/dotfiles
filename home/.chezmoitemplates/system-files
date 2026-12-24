@@ -22,6 +22,10 @@
 
 {{- /* kanata only when it's one of the packages of this machine. */ -}}
 {{- if includeTemplate "effective-packages" . | regexMatch "(?m)^\\s*\"kanata\"\\s*$" }}
+{{-   if and .gui (eq .distro "fedora") }}
+{{ $sys }}/etc/sysusers.d/kanata.conf|/etc/sysusers.d/kanata.conf|0|
+{{ $sys }}/etc/udev/rules.d/71-kanata.rules|/etc/udev/rules.d/71-kanata.rules|0|
+{{-   end }}
 {{ $sys }}/etc/kanata/config.kbd|/etc/kanata/config.kbd|0|kanata.service
 {{- end }}
 

@@ -44,12 +44,16 @@
 {{- $stale := list -}}
 {{- $todo := list -}}
 {{- $changes := "" -}}
+{{- $kanataSetup := false -}}
 {{- range $i, $file := $files -}}
 {{-   $state := "differs" -}}
 {{-   if eq (len $states) (len $files) }}{{ $state = index $states $i }}{{ end -}}
 {{-   if ne $state "ok" -}}
 {{-     $stale = append $stale (printf "%s (%s)" (index $file 1) $state) -}}
 {{-     $todo = append $todo $file -}}
+{{-     if has (index $file 1) (list "/etc/sysusers.d/kanata.conf" "/etc/udev/rules.d/71-kanata.rules" "/etc/systemd/system/kanata.service") -}}
+{{-       $kanataSetup = true -}}
+{{-     end -}}
 {{-     $diff := output "bash" $helper "--diff" (printf "%s|%s\n" (index $file 0) (index $file 1)) | trim -}}
 {{-     if $diff }}{{ $changes = printf "%s%s\n" $changes (regexReplaceAll "(?m)^" $diff "#   ") }}{{ end -}}
 {{-   end -}}
@@ -137,7 +141,18 @@ _sys_file() {
 }
 
 {{ range $todo -}}
-_sys_file {{ template "shquote" (index . 0) }} {{ template "shquote" (index . 1) }} {{ index . 2 }} {{ template "shquote" (index . 3) }}
+{{- $unit := index . 3 -}}
+{{- if and $kanataSetup (eq $unit "kanata.service") }}{{ $unit = "" }}{{ end -}}
+_sys_file {{ template "shquote" (index . 0) }} {{ template "shquote" (index . 1) }} {{ index . 2 }} {{ template "shquote" $unit }}
+{{ end -}}
+
+{{ if and $kanataSetup (includeTemplate "effective-packages" . | regexMatch "(?m)^\\s*\"kanata\"\\s*$") }}
+# Restart only after the new unit and device permissions are both in effect.
+sudo systemd-sysusers /etc/sysusers.d/kanata.conf
+sudo udevadm control --reload-rules
+sudo udevadm trigger --settle --sysname-match='event*' --sysname-match=uinput
+sudo systemctl daemon-reload
+sudo systemctl try-restart kanata.service
 {{ end -}}
 {{- end -}}
 {{- end -}}
