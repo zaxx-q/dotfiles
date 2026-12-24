@@ -25,7 +25,7 @@
 
 # Tools
 "Mod+Backspace" = { action = "spawn umbriel-delete-left", repeat = false }  # Delete to start of line
-"Mod+F4" = "spawn umbriel-window-info"  # Window info
+"Mod+F4" = "spawn umbriel-window-actions"  # Window actions
 "Mod+P" = "spawn noctalia msg caffeine-toggle"  # Toggle caffeine
 "Mod+Semicolon" = { action = "spawn compose-picker", repeat = false }  # Compose key cheatsheet
 "Mod+I" = { action = '''spawn sentinel='🔍'; query=$(printf '%s\n' "$sentinel" | noctalia dmenu -p 'Ask Google AI'); if [ -z "$query" ] || [ "$query" = "$sentinel" ]; then exit 0; fi; encoded=$(jq -rn --arg q "$query" '$q|@uri'); xdg-open "https://www.google.com/search?q=${encoded}&udm=50"''', repeat = false }  # Ask Google AI

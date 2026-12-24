@@ -53,6 +53,7 @@
 .local/bin/local/toggle-umbriel-animations
 .local/bin/local/umbriel-delete-left
 .local/bin/local/umbriel-reset-height
+.local/bin/local/umbriel-window-actions
 .local/bin/virt-manager
 {{ end }}
 

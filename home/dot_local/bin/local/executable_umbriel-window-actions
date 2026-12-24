@@ -1,0 +1,318 @@
+#!/usr/bin/env bash
+# Choose a window, then choose what to do with it: close or kill it, open its
+# executable's directory, copy its details or a window rule, and so on.
+#
+# Umbriel has no click-to-pick, so the window comes from a menu of every open
+# window, the focused one first (Enter takes it).
+#
+#   umbriel-window-actions             choose a window, then an action
+#   umbriel-window-actions --focused   skip the window menu, use the focused window
+#
+# The menu prompt is tagged [Wayland] or [XWayland]. Process actions need the
+# window's PID. X11 windows report the _NET_WM_PID they publish themselves,
+# which may be missing or unusable, so they also get Umbriel's window-kill,
+# which drops the app's X11 connection.
+#
+# Needs: umbriel, jq, noctalia (dmenu), clip-copy, xdg-open.
+# Optional: notify-send, kitty and umbriel-window-info (for "Show window info").
+#
+# To use another launcher, change menu() below, for example:
+#   menu() { fuzzel --dmenu -p "${1}: "; }
+
+set -o errexit
+set -o nounset
+set -o pipefail
+
+menu() { noctalia dmenu -p "${1}"; }
+
+say() {
+  notify-send -a "Window actions" "${1}" "${2:-}" 2>/dev/null ||
+    printf '%s %s\n' "${1}" "${2:-}" >&2
+}
+
+copy() {
+  printf '%s' "${1}" | clip-copy && say "Copied" "${1}"
+}
+
+# A window rule to start from. Window rules match any part of a value, so the
+# patterns are escaped and anchored. A pattern goes into a TOML literal string,
+# or a basic string when it holds a quote or control character. (Same program
+# as umbriel-window-info.)
+JQ_RULE="$(
+  cat <<'EOF'
+def regex_escape: gsub("(?<c>[][\\\\.^$*+?(){}|])"; "\\\(.c)");
+def toml_string: if test("['[:cntrl:]]") then tojson else "'\(.)'" end;
+(.app_id // "") as $app
+| (.title // "") as $title
+| "[[window_rule]]",
+  (if $app == ""
+    then "# This window has no app id, match its title instead."
+    else "match.app_id = " + (("^" + ($app | regex_escape) + "$") | toml_string) end),
+  "# match.title = " + (("^" + ($title | regex_escape) + "$") | toml_string)
+EOF
+)"
+
+# The window menu lines, numbered so that duplicate titles stay distinct.
+JQ_MENU="$(
+  cat <<'EOF'
+to_entries[]
+| .key as $i
+| .value as $w
+| ([
+    (if $w.active then "focused" else empty end),
+    (if $w.xwayland then "X11" else empty end),
+    (if $w.minimized then "minimized" else empty end),
+    (if ($w.scratchpad // "") != "" then "scratchpad" else empty end),
+    ($w.output // ""),
+    (if $w.workspace != null then "ws \($w.workspace)" else "" end)
+  ] | map(select(. != "")) | join(" · ")) as $meta
+| "[\($i + 1)] "
+  + (if ($w.app_id // "") == "" then "(no app id)" else $w.app_id end)
+  + ": " + (($w.title // "") | gsub("[\\n\\r\\t]"; " "))
+  + "  (" + $meta + ")"
+EOF
+)"
+
+# --- Choose the window -------------------------------------------------------
+# Read the windows before any menu opens, because the menu can take focus.
+if ! windows="$(umbriel windows --json 2>/dev/null)" || [[ -z "${windows}" ]]; then
+  say "Window actions" "Could not read the window list from Umbriel."
+  exit 1
+fi
+
+# The focused window first. jq's sort_by is stable, so the rest keep Umbriel's order.
+ordered="$(jq -c 'sort_by(.active | not)' <<<"${windows}")"
+
+case "${1:-}" in
+"") ;;
+--focused) ;;
+*)
+  echo "usage: umbriel-window-actions [--focused]" >&2
+  exit 2
+  ;;
+esac
+
+if [[ "$(jq 'length' <<<"${ordered}")" -eq 0 ]]; then
+  say "Window actions" "There are no windows."
+  exit 0
+fi
+
+if [[ "${1:-}" == "--focused" ]]; then
+  win="$(jq -c 'first(.[] | select(.active)) // empty' <<<"${ordered}")"
+  if [[ -z "${win}" ]]; then
+    say "Window actions" "No window is focused."
+    exit 1
+  fi
+else
+  mapfile -t lines < <(jq -r "${JQ_MENU}" <<<"${ordered}")
+  choice="$(printf '%s\n' "${lines[@]}" | menu "Window")" || true
+  [[ -n "${choice}" ]] || exit 0
+  index="${choice#\[}"
+  index="${index%%\]*}"
+  [[ "${index}" =~ ^[0-9]+$ ]] || exit 0
+  win="$(jq -c --argjson i "${index}" '.[$i - 1] // empty' <<<"${ordered}")"
+  [[ -n "${win}" ]] || exit 0
+fi
+
+id="$(jq -r '.id' <<<"${win}")"
+app_id="$(jq -r '.app_id // ""' <<<"${win}")"
+title="$(jq -r '.title // ""' <<<"${win}")"
+pid="$(jq -r 'if (.pid // -1) > 0 then .pid else "" end' <<<"${win}")"
+xwayland="$(jq -r '.xwayland // false' <<<"${win}")"
+
+proc_name() { # proc_name PID
+  local exe
+  exe="$(readlink "/proc/${1}/exe" 2>/dev/null)" ||
+    exe="$(cat "/proc/${1}/comm" 2>/dev/null)" || exe="?"
+  basename "${exe% (deleted)}"
+}
+
+proc_link() { # proc_link exe|cwd
+  local target
+  target="$(readlink "/proc/${pid}/${1}" 2>/dev/null)" || return 1
+  printf '%s' "${target% (deleted)}"
+}
+
+# --- Native Wayland, XWayland, or a satellite bridge? ------------------------
+backend="Wayland"
+[[ "${xwayland}" == "true" ]] && backend="XWayland"
+
+# A PID only counts while its process exists. X11 apps publish theirs
+# themselves, so it can be stale, or come from a sandbox's PID namespace and
+# match an unrelated host process. Only trust it if that process is ours.
+owner=""
+if [[ -n "${pid}" ]]; then
+  if [[ -d "/proc/${pid}" ]] && [[ "${xwayland}" != "true" || -O "/proc/${pid}" ]]; then
+    owner="$(proc_name "${pid}")"
+  else
+    pid=""
+  fi
+fi
+
+# With xwayland-satellite (unsupported by Umbriel, but possible) X11 windows
+# arrive as ordinary Wayland windows whose PID is the bridge's, and killing that
+# closes every X11 app. Recognise it by the process name and offer no kill action.
+bridge=0
+if [[ "${owner,,}" == *xwayland* ]]; then
+  [[ "${xwayland}" == "true" ]] || backend="XWayland via ${owner}"
+  bridge=1
+fi
+
+has_proc=0
+[[ -n "${pid}" && "${bridge}" -eq 0 ]] && has_proc=1
+
+# Several windows can belong to one process (kitty --single-instance, browsers).
+# Signals hit the whole process, so say how many windows that takes down.
+warn=""
+shared=1
+if [[ "${has_proc}" -eq 1 ]]; then
+  shared="$(jq --argjson p "${pid}" '[.[] | select(.pid == $p)] | length' <<<"${windows}")"
+  [[ "${shared}" -gt 1 ]] && warn=" [takes down ${shared} windows]"
+fi
+
+# --- Build the menu ----------------------------------------------------------
+entries=("Close window (graceful)")
+
+if [[ "${has_proc}" -eq 1 ]]; then
+  entries+=(
+    "Terminate process (SIGTERM)${warn}"
+    "Kill process (SIGKILL)${warn}"
+    "Kill process tree (SIGKILL)${warn}"
+    "Open executable directory"
+    "Open working directory"
+    "Copy executable path"
+    "Copy command line"
+    "Copy PID"
+  )
+fi
+
+# For X11 windows window-kill drops the app's X11 connection, so it needs no PID.
+if [[ "${xwayland}" == "true" ]]; then
+  entries+=("Force-close window (drop its X11 connection)")
+fi
+
+entries+=(
+  "Copy app-id"
+  "Copy title"
+  "Copy window rule"
+  "Show window info"
+  "Focus window"
+  "Toggle floating"
+  "Cast this window"
+)
+
+if [[ "${bridge}" -eq 1 ]]; then
+  entries+=("Why no process options? (X11 via ${owner})")
+fi
+
+prompt="[${backend}] ${app_id:-(no app id)}: ${title:0:40}"
+[[ "${has_proc}" -eq 1 ]] && prompt+=" (pid ${pid} ${owner})"
+
+choice="$(printf '%s\n' "${entries[@]}" | menu "${prompt}")" || true
+[[ -n "${choice}" ]] || exit 0
+
+# --- Helpers for the process actions -----------------------------------------
+signal() { # signal SIG PID...
+  local sig="${1}"
+  shift
+  kill "-${sig}" "$@" 2>/dev/null || say "Could not send SIG${sig}" "${app_id} (pid ${pid})"
+}
+
+descendants() { # children first, so the parent dies last
+  local child children
+  mapfile -t children < <(pgrep -P "${1}" || true)
+  for child in "${children[@]}"; do
+    # Skip this script, in case it was started from the terminal being killed.
+    [[ -z "${child}" || "${child}" == "$$" ]] && continue
+    descendants "${child}"
+    echo "${child}"
+  done
+}
+
+# --- Run the chosen action ---------------------------------------------------
+# More specific patterns go first: "Kill process tree" before "Kill process".
+case "${choice}" in
+"Close window"*)
+  umbriel msg window-close "${id}"
+  ;;
+"Force-close window"*)
+  umbriel msg window-kill "${id}"
+  ;;
+"Terminate process"*)
+  signal TERM "${pid}"
+  ;;
+"Kill process tree"*)
+  mapfile -t tree < <(descendants "${pid}")
+  signal KILL "${tree[@]}" "${pid}"
+  ;;
+"Kill process"*)
+  signal KILL "${pid}"
+  ;;
+"Open executable directory")
+  exe="$(proc_link exe)" || {
+    say "Could not read the executable" "pid ${pid}"
+    exit 1
+  }
+  setsid --fork xdg-open "$(dirname "${exe}")" >/dev/null 2>&1
+  ;;
+"Open working directory")
+  cwd="$(proc_link cwd)" || {
+    say "Could not read the working directory" "pid ${pid}"
+    exit 1
+  }
+  setsid --fork xdg-open "${cwd}" >/dev/null 2>&1
+  ;;
+"Copy executable path")
+  exe="$(proc_link exe)" || {
+    say "Could not read the executable" "pid ${pid}"
+    exit 1
+  }
+  copy "${exe}"
+  ;;
+"Copy command line")
+  cmd="$(tr '\0' ' ' <"/proc/${pid}/cmdline" 2>/dev/null)" || {
+    say "Could not read the command line" "pid ${pid}"
+    exit 1
+  }
+  copy "${cmd% }"
+  ;;
+"Copy PID")
+  copy "${pid}"
+  ;;
+"Copy app-id")
+  copy "${app_id}"
+  ;;
+"Copy title")
+  copy "${title}"
+  ;;
+"Copy window rule")
+  rule="$(jq -r "${JQ_RULE}" <<<"${win}")"
+  copy "${rule}"
+  ;;
+"Show window info")
+  # umbriel-window-info --show prints its report for a window saved in a file,
+  # in a floating terminal, and removes the file afterwards.
+  info_file="$(mktemp "${TMPDIR:-/tmp}/umbriel-window-info.XXXXXX")"
+  printf '%s\n' "${win}" >"${info_file}"
+  info_cmd="$(command -v umbriel-window-info || true)"
+  if [[ -n "${info_cmd}" ]] && command -v kitty >/dev/null 2>&1; then
+    setsid --fork kitty --single-instance --class=dfr.floating.kitty \
+      "${info_cmd}" --show "${info_file}"
+  else
+    say "${app_id:-Window}" "$(jq -r 'to_entries[] | select(.value | type != "object") | "\(.key): \(.value)"' "${info_file}")"
+    rm -f "${info_file}"
+  fi
+  ;;
+"Focus window")
+  umbriel msg window-focus "${id}"
+  ;;
+"Toggle floating")
+  umbriel msg window-toggle-floating "${id}"
+  ;;
+"Cast this window")
+  umbriel msg screencast-set-window "${id}"
+  ;;
+"Why no process options"*)
+  say "X11 window via ${owner}" "Umbriel reports the PID of ${owner} for this window, not the app's. Killing it would close every X11 app, so process actions are hidden."
+  ;;
+esac
